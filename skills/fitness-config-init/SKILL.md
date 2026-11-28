@@ -1,15 +1,15 @@
 ---
 name: fitness-config-init
-description: Creates a project's fitness-config.jsonc with review weights that fit its purpose. Use when asked to create, set up, or initialize a fitness config, tune or weight the reviews for a repo, or make the fitness review reflect a project's purpose.
+description: Creates a project's fitness-config.toml with review weights that fit its purpose. Use when asked to create, set up, or initialize a fitness config, tune or weight the reviews for a repo, or make the fitness review reflect a project's purpose.
 argument-hint: '[fast|full] [path] - evidence mode and target folder (defaults: ask, current folder)'
 metadata:
   author: "Jeff Bailey (https://jeffbailey.us/resume/)"
-  version: "1.0.3"
+  version: "1.0.4"
 ---
 
 # Fitness Config Init
 
-Create `fitness-config.jsonc` so the review skills weigh what matters for the project. A database backend counts reliability and data heavily and accessibility barely; a public website counts accessibility first.
+Create `fitness-config.toml` so the review skills weigh what matters for the project. A database backend counts reliability and data heavily and accessibility barely; a public website counts accessibility first.
 
 ## References
 
@@ -20,7 +20,7 @@ Read `references/purpose-signals.md` before step 2 and `references/purpose-profi
 
 ## Resolver
 
-Every config read and write goes through the resolver CLI. Never load `fitness-config.jsonc` yourself and never write it with a file tool.
+Every config read and write goes through the resolver CLI. Never load `fitness-config.toml` yourself and never write it with a file tool.
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/../../scripts/fitness-config.py" <command>
@@ -38,12 +38,12 @@ Run every resolver command from the **anchor**: the git top-level of the target 
 2. Find the anchor. If there is no git repository, say "No repository found; ancestor configs not considered."
 3. Run `init --path <target> --dry-run`. It writes nothing. Relay its header lines verbatim (`STATUS:`, `Baseline-Source:` and any chain lines) and keep the canonical JSON block as the **baseline**. The baseline is the built-in starting config at the repository root, or the merged parent configs for a subfolder.
 4. If the probe exits 2 saying the target is not a folder or does not exist, stop and tell the user; do not use degraded mode.
-5. If the probe fails otherwise (no `python3`, the path did not expand, the resolver errors), switch to **degraded mode**: read `${CLAUDE_SKILL_DIR}/../../fitness-config.example.json` as the baseline, label it "example file (degraded)", and continue through step 5 printing the proposal for manual use. Degraded mode never saves. If the example file is also unreachable, stop and say why.
-6. **Existing config** (skip in degraded mode). The baseline ignores a `fitness-config.jsonc` already at the target, but the step 5 diff compares against it. To make the table and the diff agree, pipe the baseline JSON to `init --path <target> --from - --dry-run` (writes nothing):
+5. If the probe fails otherwise (no `python3`, the path did not expand, the resolver errors), switch to **degraded mode**: read `${CLAUDE_SKILL_DIR}/../../fitness-config.example.toml` as the baseline, label it "example file (degraded)", and continue through step 5 printing the proposal for manual use. Degraded mode never saves. If the example file is also unreachable, stop and say why.
+6. **Existing config** (skip in degraded mode). The baseline ignores a `fitness-config.toml` already at the target, but the step 5 diff compares against it. To make the table and the diff agree, pipe the baseline JSON to `init --path <target> --from - --dry-run` (writes nothing):
    - `would-create`: no config yet. The table has no current column.
    - `would-replace`: each diff line `path old -> new` gives a current value (`old`); every path not listed equals the baseline. Add a **current** column to the table in step 4.
    - `unchanged`: the existing file equals the baseline. Say so; no current column.
-   - `existing-malformed`: say the existing file is not valid JSON; the current column reads `malformed`.
+   - `existing-malformed`: say the existing file is not valid TOML; the current column reads `malformed`.
    - `existing-not-a-file`: relay the error and stop; nothing can be saved there.
 
 ### Step 1: Evidence mode
@@ -101,13 +101,13 @@ Print the rationale only; never write it into the config file.
 
 Pipe the proposal JSON to `init --path <target> --from - --dry-run`. This writes nothing.
 
-- Relay the `STATUS:` and `Proposal:` lines verbatim and show the canonical JSON block exactly as printed. The `Proposal:` value is the fingerprint.
+- Relay the `STATUS:` and `Proposal:` lines verbatim and show the canonical TOML block exactly as printed. The `Proposal:` value is the fingerprint.
 - `STATUS: invalid`: show each error line, fix the proposal, and run the check again.
-- `STATUS: would-create`: ask "Save this as `<target>/fitness-config.jsonc`? [y/N]".
-- `STATUS: would-replace`: a config already exists. Show every diff line the resolver printed (`path old -> new`, then `(N values unchanged)`); each `old` matches the current column of the table. Then ask "Overwrite `<target>/fitness-config.jsonc`? [y/N]".
-- `STATUS: existing-malformed`: the current file is not valid JSON, so there is no diff. Say so, show the proposal, and ask the same overwrite question.
+- `STATUS: would-create`: ask "Save this as `<target>/fitness-config.toml`? [y/N]".
+- `STATUS: would-replace`: a config already exists. Show every diff line the resolver printed (`path old -> new`, then `(N values unchanged)`); each `old` matches the current column of the table. Then ask "Overwrite `<target>/fitness-config.toml`? [y/N]".
+- `STATUS: existing-malformed`: the current file is not valid TOML, so there is no diff. Say so, show the proposal, and ask the same overwrite question.
 - `STATUS: unchanged`: the current config already equals the proposal. Say there is nothing to save and skip to step 7.
-- `STATUS: existing-not-a-file`: something other than a file (such as a folder) is at `<target>/fitness-config.jsonc`. Relay the error and stop; nothing can be saved there until the user moves it.
+- `STATUS: existing-not-a-file`: something other than a file (such as a folder) is at `<target>/fitness-config.toml`. Relay the error and stop; nothing can be saved there until the user moves it.
 - `STATUS: existing-has-comments`: the current file has `//` or `/* */` comments, and a rewrite would delete them. Relay the message, show the proposal, and stop. The gate never overwrites a commented file; the user edits it by hand.
 
 ### Step 6: Save

@@ -70,7 +70,7 @@ The resolver produces a single `ResolutionResult` record. Software-crafter choos
 | Field | Type | Description |
 |-------|------|-------------|
 | `target_path` | `Path` | Canonicalized input path (after `resolve(strict=False)`) |
-| `source_chain` | `list[Path]` | Ordered list of `fitness-config.jsonc` paths in precedence order (highest first). Empty if none found. |
+| `source_chain` | `list[Path]` | Ordered list of `fitness-config.toml` paths in precedence order (highest first). Empty if none found. |
 | `raw_configs` | `list[dict]` | Parsed JSON of each chain entry, same order as `source_chain`. |
 | `effective` | `dict` | Final merged config: `{weights: {...}, statusThresholds: {...}, security: {...}, scoring: {...}, version: int}` |
 | `valid` | `bool` | True if validation passed. |
@@ -105,7 +105,7 @@ Resolved config for: <target_path>
   config sources (in precedence order):
     1. <chain[0]>   (override)        # only if chain has 2+ entries
     2. <chain[1]>   (root)            # only if chain has 1+ entries
-                                      # if chain is empty: "  (no fitness-config.jsonc found — using built-in defaults)"
+                                      # if chain is empty: "  (no fitness-config.toml found — using built-in defaults)"
 
   effective weights (merged):
     <domain>      <value>   (<provenance>)
@@ -158,7 +158,7 @@ Error: Effective config has invalid weights
     2. Set "weights": { ... } with all 10 domains in the override
        (full replacement, no merge with root weights).
 
-  See: fitness-config.example.json
+  See: fitness-config.example.toml
 ```
 
 Failure (schema version mismatch):
@@ -179,7 +179,7 @@ The skill prompt instructs the agent to extract these two lines from `show --pat
 
 - `Config: <chain[0]>` (when chain length is 1) OR
 - `Config: <chain[0]> (merged with root)` (when chain length is 2+) OR
-- `Config: built-in defaults (no fitness-config.jsonc found)` (when chain is empty)
+- `Config: built-in defaults (no fitness-config.toml found)` (when chain is empty)
 - `Effective weights: <domain>=<value> ... <domain>=<value>` (all 10 domains, descending by value, ties alphabetical)
 
 The agent never recomputes weights; it copies them verbatim from the resolver output.

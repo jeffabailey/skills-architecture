@@ -180,8 +180,8 @@ def test_validate_schema_versions_enforces_version_match(
         {"version": root_version, "weights": {}},     # root
     ]
     chain = [
-        Path("infrastructure/modules/postgresql/fitness-config.jsonc"),
-        Path("fitness-config.jsonc"),
+        Path("infrastructure/modules/postgresql/fitness-config.toml"),
+        Path("fitness-config.toml"),
     ]
 
     result = validation.validate_schema_versions(raw_configs, source_chain=chain)
@@ -193,12 +193,12 @@ def test_validate_schema_versions_enforces_version_match(
         combined = "\n".join(result.errors)
         combined_lower = combined.lower()
         # Both chain entries must be referenced so Devin can locate the offender.
-        assert "postgresql/fitness-config.jsonc" in combined, (
+        assert "postgresql/fitness-config.toml" in combined, (
             f"case={case_id}: nearest entry missing"
         )
         # Root entry standalone (after stripping the deeper path).
-        standalone = combined.replace("postgresql/fitness-config.jsonc", "")
-        assert "fitness-config.jsonc" in standalone, (
+        standalone = combined.replace("postgresql/fitness-config.toml", "")
+        assert "fitness-config.toml" in standalone, (
             f"case={case_id}: root entry missing as standalone reference"
         )
         # Each case carries a recognizable diagnostic vocabulary.
@@ -456,11 +456,11 @@ def inline_weight_objects(draw) -> str:
 
 @st.composite
 def direct_config_reads(draw) -> str:
-    name = "fitness-config" + ".json"
+    name = "fitness-config" + ".toml"
     return draw(st.sampled_from([
-        f'cfg = json.load(open("{name}"))',
+        f'cfg = tomllib.load(open("{name}", "rb"))',
         f"with open('{name}') as handle:",
-        f"data = json.loads(Path('{name}').read_text())",
+        f"data = tomllib.loads(Path('{name}').read_text())",
     ]))
 
 
@@ -606,7 +606,7 @@ FIX_ADVICE = {
 @given(st.lists(st.integers(-2, 4), min_size=1, max_size=4).filter(
     lambda versions: any(version != model.SUPPORTED_SCHEMA_VERSION for version in versions)))
 def test_the_version_mismatch_fix_advice_fits_the_versions_in_the_chain(versions):
-    chain = [Path(f"level{depth}") / "fitness-config.jsonc" for depth in range(len(versions))]
+    chain = [Path(f"level{depth}") / "fitness-config.toml" for depth in range(len(versions))]
     has_older = any(version < model.SUPPORTED_SCHEMA_VERSION for version in versions)
     has_newer = any(version > model.SUPPORTED_SCHEMA_VERSION for version in versions)
     kind = ("older and newer" if has_older and has_newer
@@ -638,8 +638,8 @@ def test_an_audited_file_that_cannot_be_read_is_skipped_without_crashing():
 @given(st.lists(st.text(alphabet="abcdef", min_size=1, max_size=5), min_size=1, max_size=4, unique=True),
        st.integers(1, 30))
 def test_an_effective_sum_off_100_names_the_nearest_chain_file_first(folders, shortfall):
-    nested = [Path(folder) / "fitness-config.jsonc" for folder in folders]
-    chain = [*nested, Path("fitness-config.jsonc")]  # nearest first, root last
+    nested = [Path(folder) / "fitness-config.toml" for folder in folders]
+    chain = [*nested, Path("fitness-config.toml")]  # nearest first, root last
     weights = {**model.DEFAULT_WEIGHTS, "architecture": model.DEFAULT_WEIGHTS["architecture"] - shortfall}
 
     result = validation.validate_effective(_effective_with_weights(weights), chain)
@@ -653,7 +653,7 @@ def test_an_effective_sum_off_100_names_the_nearest_chain_file_first(folders, sh
     for entry in sorted(nested, key=lambda p: len(str(p)), reverse=True):
         assert str(entry) in combined
         standalone = standalone.replace(str(entry), "")
-    assert "fitness-config.jsonc" in standalone
+    assert "fitness-config.toml" in standalone
 
 
 @st.composite
@@ -671,7 +671,7 @@ def version_chains(draw) -> list:
 
 @given(version_chains())
 def test_the_chain_version_check_sees_every_entry(entries):
-    chain = [Path(f"level{depth}") / "fitness-config.jsonc" for depth in range(len(entries))]
+    chain = [Path(f"level{depth}") / "fitness-config.toml" for depth in range(len(entries))]
     configs = [entry for entry in entries if isinstance(entry, dict)]
     integer_declared = [(path, entry["version"]) for path, entry in zip(chain, entries)
                         if isinstance(entry, dict) and type(entry["version"]) is int]

@@ -21,21 +21,21 @@
 Feature: Resolver, CLI, and consumers stay aligned on the same contract
 
   Background:
-    Given the repo has a root fitness-config.jsonc with the default weights
+    Given the repo has a root fitness-config.toml with the default weights
 
   # --- ADR-005: broad-scope reviews only use the root config ---
 
   @ADR-005 @AC-03.7
   Scenario: A review at the repo root with module overrides present uses only the root
-    Given a module override at "infrastructure/modules/postgresql/fitness-config.jsonc" exists
-    And a module override at "infrastructure/modules/networking/fitness-config.jsonc" exists
+    Given a module override at "infrastructure/modules/postgresql/fitness-config.toml" exists
+    And a module override at "infrastructure/modules/networking/fitness-config.toml" exists
     When Devin previews the resolved config for the repo root
     Then the source chain names only the root config
     And the preview optionally lists the discovered subtree overrides as a footnote that explains they are not applied at root scope
 
   @ADR-005
   Scenario: A review of a directory above a module override uses only the root
-    Given a module override at "infrastructure/modules/postgresql/fitness-config.jsonc" exists
+    Given a module override at "infrastructure/modules/postgresql/fitness-config.toml" exists
     When Devin previews the resolved config for "infrastructure/modules"
     Then the source chain names only the root config
     And the source chain does not name the postgresql module override
@@ -44,7 +44,7 @@ Feature: Resolver, CLI, and consumers stay aligned on the same contract
 
   @cli-contract
   Scenario: Specifying both a positional path and --path is rejected
-    Given a module override at "infrastructure/modules/postgresql/fitness-config.jsonc" exists
+    Given a module override at "infrastructure/modules/postgresql/fitness-config.toml" exists
     When Devin previews the resolved config supplying both a positional path and --path
     Then the preview command exits with a non-zero status indicating an argument error
     And the error explains that the positional path and --path cannot be used together
@@ -53,7 +53,7 @@ Feature: Resolver, CLI, and consumers stay aligned on the same contract
 
   @cli-contract @AC-03.2
   Scenario: Show output embeds a parseable JSON block that downstream skill prompts can extract
-    Given a module override at "infrastructure/modules/postgresql/fitness-config.jsonc" sets "data=30"
+    Given a module override at "infrastructure/modules/postgresql/fitness-config.toml" sets "data=30"
     And the file "infrastructure/modules/postgresql/main.tf" exists
     When Devin previews the resolved config for "infrastructure/modules/postgresql/main.tf"
     Then the preview output contains a fenced effective-config JSON block
@@ -64,7 +64,7 @@ Feature: Resolver, CLI, and consumers stay aligned on the same contract
 
   @AC-NFR-2 @property
   Scenario: Resolution is deterministic across consecutive runs on the same input
-    Given a module override at "infrastructure/modules/postgresql/fitness-config.jsonc" sets "data=30"
+    Given a module override at "infrastructure/modules/postgresql/fitness-config.toml" sets "data=30"
     And the file "infrastructure/modules/postgresql/main.tf" exists
     When Devin previews the resolved config for "infrastructure/modules/postgresql/main.tf" five times
     Then all five previews produce byte-identical output
@@ -80,14 +80,14 @@ Feature: Resolver, CLI, and consumers stay aligned on the same contract
   # --- US-08: every per-domain skill honors override (DELIVER integration) ---
 
   @US-08 @AC-08.4
-  Scenario: No skill bypasses the resolver to read fitness-config.jsonc directly
+  Scenario: No skill bypasses the resolver to read fitness-config.toml directly
     Given the repository's review skill prompts and supporting scripts
-    When the CI audit step greps for direct loads of fitness-config.jsonc outside the resolver script
+    When the CI audit step greps for direct loads of fitness-config.toml outside the resolver script
     Then no matches are found
 
   @US-08 @AC-08.2
   Scenario: A per-domain review report includes the same Config and Effective weights lines as a full review
-    Given a module override at "infrastructure/modules/postgresql/fitness-config.jsonc" sets "data=30"
+    Given a module override at "infrastructure/modules/postgresql/fitness-config.toml" sets "data=30"
     When the resolver is queried by any per-domain review skill scoped to "infrastructure/modules/postgresql/"
     Then the resolver output contains a Config line naming the override merged with root
     And the resolver output contains an Effective weights line listing all 10 domains

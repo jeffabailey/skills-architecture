@@ -20,15 +20,20 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+_SCRIPTS = str(Path(__file__).resolve().parents[4] / "scripts")
+if _SCRIPTS not in sys.path:
+    sys.path.insert(0, _SCRIPTS)
+from fitness_config.render import dump_toml as render_toml  # noqa: E402
+
 # tests/acceptance/fitness-config-init/steps/fci_support.py -> repo root
 REPO_ROOT = Path(__file__).resolve().parents[4]
 RESOLVER = REPO_ROOT / "scripts" / "fitness-config.py"
-EXAMPLE_CONFIG = REPO_ROOT / "fitness-config.example.json"
+EXAMPLE_CONFIG = REPO_ROOT / "fitness-config.example.toml"
 SKILL_DIR = REPO_ROOT / "skills" / "fitness-config-init"
 SKILL_GUIDE = SKILL_DIR / "SKILL.md"
 PROFILE_CATALOGUE = SKILL_DIR / "references" / "purpose-profiles.md"
 SIGNAL_GUIDE = SKILL_DIR / "references" / "purpose-signals.md"
-CONFIG = "fitness-config.jsonc"
+CONFIG = "fitness-config.toml"
 
 # Canonical domain order (DEFAULT_WEIGHTS order == example file order).
 DOMAINS = [
@@ -216,7 +221,7 @@ def parse_gate_report(run: ResolverRun) -> GateReport:
             status = m.group(1)
         if fingerprint is None and (m := re.match(r"^Proposal:\s*([0-9a-f]{12})\b", line)):
             fingerprint = m.group(1)
-        if line == "{":
+        if line.startswith("version = "):
             json_start = idx
             break
     header_src = lines if json_start is None else lines[:json_start]
@@ -264,7 +269,7 @@ class Workspace:
     def write_config(self, where: Path, config: dict) -> Path:
         where.mkdir(parents=True, exist_ok=True)
         path = where / CONFIG
-        path.write_text(json.dumps(config, indent=2), encoding="utf-8")
+        path.write_text(render_toml(config), encoding="utf-8")
         return path
 
     def write_raw(self, path: Path, text: str) -> Path:
@@ -368,3 +373,13 @@ def parse_profile_table(text: str) -> tuple[list[str], dict[str, dict[str, str]]
                 rows[values[0].strip("`")] = dict(zip(columns, values[1:1 + len(columns)]))
             return columns, rows
     raise AssertionError("profile catalogue has no table headed 'archetype'")
+
+
+def toml_with_key_twice(config: dict, key: str) -> str:
+    """TOML text of config with `key` set twice: a repeated scalar line, or a repeated table header."""
+    text = render_toml(config)
+    lines = text.split("\n")
+    for idx, line in enumerate(lines):
+        if line.startswith(f"{key} = "):
+            return "\n".join(lines[:idx + 1] + [line] + lines[idx + 1:])
+    return text + f"\n[{key}]\n"

@@ -51,7 +51,7 @@ else:
     sys.modules["fci_state_delta"] = state_delta
     _spec.loader.exec_module(state_delta)
 
-CONFIG = "fitness-config.jsonc"
+CONFIG = "fitness-config.toml"
 NEIGHBOUR = "README.md"
 
 
@@ -206,7 +206,7 @@ def test_os_write_failure_leaves_the_folder_as_it_was(config, indent, reason):
 
 def different_config(config: dict, other: dict, indent) -> bytes:
     other = other if other != config else {**config, "security": {"confidenceThreshold": 0}}
-    return formatted(other, indent).encode("utf-8")
+    return render.dump_toml(other).encode("utf-8")
 
 
 @given(complete_configs(), complete_configs(), indents, indents)
@@ -223,17 +223,17 @@ def test_forced_save_replaces_a_different_config_with_the_reviewed_bytes(config,
 @given(complete_configs(), indents, indents, st.booleans())
 def test_proposal_equal_to_the_current_config_writes_nothing(config, indent, current_indent, force):
     text, fingerprint = reviewed(config, indent)
-    folder = project_folder(formatted(config, current_indent).encode("utf-8"))
+    folder = project_folder(render.dump_toml(config).encode("utf-8"))
     before, after, _ = run_save(folder, text, fingerprint, force=force)
     state_delta.assert_state_delta(before, after, UNIVERSE, {"status": is_("unchanged")})
 
 
 @given(complete_configs(), st.one_of(st.binary(max_size=64),
-                                     complete_configs().map(lambda other: formatted(other, 2).encode())),
+                                     complete_configs().map(lambda other: render.dump_toml(other).encode())),
        indents, faulty_writes)
 def test_replace_that_does_not_verify_restores_the_prior_bytes(config, prior, indent, faulty_write):
     text, fingerprint = reviewed(config, indent)
-    if prior == formatted(config, 2).encode():
+    if prior == render.dump_toml(config).encode():
         prior = b"{}"
     before, after, _ = run_save(project_folder(prior), text, fingerprint, force=True, write=faulty_write)
     state_delta.assert_state_delta(before, after, UNIVERSE, {"status": is_("verify-failed-rolled-back")})

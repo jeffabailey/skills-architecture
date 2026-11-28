@@ -18,6 +18,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from fci_state_delta import assert_state_delta, universe_of  # noqa: E402
 from fci_support import (  # noqa: E402
+    render_toml,
     ARCHETYPES,
     CONFIG,
     DOMAINS,
@@ -244,11 +245,11 @@ def checkout_inline_table(workspace, context):
     context["checkout"] = _checkout_with_guide(workspace, '```json\n{ "weights": { "security": 30 } }\n```')
 
 
-@given("a skills checkout whose fitness-config-init guide reads fitness-config.jsonc directly")
+@given("a skills checkout whose fitness-config-init guide reads fitness-config.toml directly")
 def checkout_direct_read(workspace, context):
     # Literal split so the repo-wide audit grep in fitness-config-per-directory
     # does not flag this test file itself.
-    context["checkout"] = _checkout_with_guide(workspace, 'cfg = json.load(open("fitness-config' + '.json"))')
+    context["checkout"] = _checkout_with_guide(workspace, 'cfg = tomllib.load(open("fitness-config' + '.toml", "rb"))')
 
 
 @given("the skills repository as shipped")
@@ -292,7 +293,7 @@ def audit_covered_guide(context):
 def starting_equals_example(context):
     _starting_config(context)
     assert context["starting"].canonical_text == EXAMPLE_CONFIG.read_text(encoding="utf-8"), (
-        "the built-in starting config and fitness-config.example.json have drifted apart")
+        "the built-in starting config and fitness-config.example.toml have drifted apart")
 
 
 @given("the published example config")
@@ -336,7 +337,7 @@ def schema_rejected_samples(workspace, context):
 def validate_samples(workspace, context):
     results = []
     for idx, sample in enumerate(context["samples"]):
-        path = workspace.write_raw(workspace.root / f"sample-{idx}" / CONFIG, json.dumps(sample))
+        path = workspace.write_raw(workspace.root / f"sample-{idx}" / CONFIG, render_toml(sample))
         results.append((sample, run_resolver(path.parent, "validate", CONFIG)))
     context["sample_results"] = results
 

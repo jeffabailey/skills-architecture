@@ -111,4 +111,4 @@ Feature: Priya sees exactly what would change before an existing config is repla
   Scenario: The overwrite question names the file and defaults to no
     Given ledgerd's June config differs from the proposal in 5 values
     When the skill shows the diff
-    Then it ends with "Overwrite /Users/priya/src/ledgerd/fitness-config.jsonc? [y/N]"
+    Then it ends with "Overwrite /Users/priya/src/ledgerd/fitness-config.toml? [y/N]"

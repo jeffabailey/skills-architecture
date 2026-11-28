@@ -9,6 +9,7 @@ pytest-bdd step fixtures in this module).
 from __future__ import annotations
 
 import json
+import tomllib
 import re
 import shlex
 
@@ -23,6 +24,7 @@ from fci_support import (  # noqa: E402
     NOT_UTF8_CONFIG,
     fingerprint_of,
     json_with_key_twice,
+    toml_with_key_twice,
     parse_gate_report,
     proposal,
     require_status,
@@ -124,14 +126,14 @@ def fingerprint_matches_bytes(context, person):
 def canonical_layout(context):
     text = context["report"].canonical_text
     assert text, context["report"].run.describe()
-    parsed = json.loads(text)
+    parsed = tomllib.loads(text)
     assert parsed == context["proposal"]
     assert list(parsed) == ["version", "weights", "statusThresholds", "security", "scoring"]
     assert list(parsed["weights"]) == list(DEFAULT_WEIGHTS)
     lines = text.split("\n")
-    assert lines[2].startswith('  "weights": {'), "expected two-space indentation"
-    assert '"healthy": [9, 10]' in text or '"healthy": [8, 10]' in text, "ranges must be inline pairs"
-    assert text.endswith("}\n") and "\r" not in text, "expected LF endings and a final newline"
+    assert lines[0] == "version = 1" and lines[2] == "[weights]", "expected the TOML section layout"
+    assert '\nhealthy = [' in text, "ranges must be inline arrays"
+    assert text.endswith("]\n") and "\r" not in text, "expected LF endings and a final newline"
 
 
 @then(parsers.parse("the check lists the change \"{line}\""))
@@ -169,7 +171,7 @@ def malformed_notice(context, person):
 def shown_complete_proposal(context, person):
     report = context["report"]
     assert report.canonical_text, report.run.describe()
-    assert json.loads(report.canonical_text) == context["proposal"]
+    assert tomllib.loads(report.canonical_text) == context["proposal"]
 
 
 # ---------------------------------------------------------------------------
@@ -203,7 +205,7 @@ def check_refused_names_root(workspace, context):
     report = context["report"]
     assert report.run.exit_code != 0, report.run.describe()
     assert report.status not in {"would-create", "would-replace", "unchanged"}, report.run.describe()
-    assert "fieldnotes/fitness-config.jsonc" in report.run.output, report.run.describe()
+    assert "fieldnotes/fitness-config.toml" in report.run.output, report.run.describe()
 
 
 # ---------------------------------------------------------------------------
@@ -216,7 +218,7 @@ def _damaged_config_bytes(config: dict, damage: str) -> bytes:
     repeated = re.fullmatch(r'sets "(\w+)" twice', damage)
     if repeated is None:
         raise AssertionError(f"unknown damage in feature file: {damage!r}")
-    return json_with_key_twice(config, repeated.group(1)).encode("utf-8")
+    return toml_with_key_twice(config, repeated.group(1)).encode("utf-8")
 
 
 @when(parsers.parse("{person} checks bytes that are not UTF-8 text in place of a config for \"{target}\""))
@@ -357,7 +359,7 @@ def sets_up_default(workspace, context, person, target):
 def seeded_defaults(workspace, context, target):
     run = context["setup"]
     assert run.exit_code == 0, run.describe()
-    seeded = json.loads(workspace.config_path(target).read_text(encoding="utf-8"))
+    seeded = tomllib.loads(workspace.config_path(target).read_text(encoding="utf-8"))
     assert seeded["weights"] == DEFAULT_WEIGHTS, (
         f"seeded weights came from outside the project: {seeded['weights']}")
 

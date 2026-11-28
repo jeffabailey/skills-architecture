@@ -17,7 +17,7 @@ def resolver_file(tmp_path, weights, thresholds=None):
     if thresholds is not None:
         effective["statusThresholds"] = thresholds
     path = tmp_path / "resolver.txt"
-    path.write_text("Config: fitness-config.jsonc\n<!-- BEGIN_EFFECTIVE_CONFIG_JSON -->\n"
+    path.write_text("Config: fitness-config.toml\n<!-- BEGIN_EFFECTIVE_CONFIG_JSON -->\n"
                     + json.dumps({"effective": effective})
                     + "\n<!-- END_EFFECTIVE_CONFIG_JSON -->\n")
     return path

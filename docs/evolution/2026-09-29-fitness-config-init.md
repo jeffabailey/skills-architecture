@@ -11,7 +11,7 @@
 
 Shipped the `fitness-config-init` skill (`skills/fitness-config-init/`). It inspects a project, classifies its primary purpose, optionally runs `review-full` for extra evidence, and proposes a purpose-tuned `fitness-config.json`. The agent never writes the file itself. It pipes the proposal on stdin to the resolver's reviewed-proposal write gate (`init --path T --from - --dry-run`, then `--expect <fingerprint>` and optionally `--force`). The gate validates the proposal strictly, shows a value diff against any existing file, refuses to overwrite without confirmation, creates or replaces atomically, re-verifies against the merged root chain and rolls back on mismatch.
 
-Business context: before this feature every tuned config was hand-edited from `fitness-config.example.json` (KPI-1 baseline 0%). The skill aims for 80% or more of runs to be accepted with at most one manual adjustment, with 100% of written files passing `validate` and zero unconfirmed overwrites as guardrails.
+Business context: before this feature every tuned config was hand-edited from `fitness-config.example.toml` (KPI-1 baseline 0%). The skill aims for 80% or more of runs to be accepted with at most one manual adjustment, with 100% of written files passing `validate` and zero unconfirmed overwrites as guardrails.
 
 Along the way the single-file resolver (`scripts/fitness-config.py`, about 800 LOC) was split into the `scripts/fitness_config/` package (9 modules, 1,356 LOC) per ADR-012, closing the ADR-004 follow-up from fitness-config-per-directory. `scripts/fitness-config.py` remains as a 29-line entry stub.
 

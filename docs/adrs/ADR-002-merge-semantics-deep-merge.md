@@ -76,4 +76,4 @@ The merged effective `weights` MUST sum to 100 within 0.01 tolerance (BR-1). Val
 - Functional test for partial override + valid merged sum.
 - Functional test for partial override + invalid merged sum -> validation fails with both files named (AC-02.4).
 - `init --path` seeds with all 10 weights from the root effective config so the first-time author has a valid starting point.
-- DELIVER-wave documentation: `fitness-config.example.json` plus a new `fitness-config.partial-override.example.json` showing minimum-diff style.
+- DELIVER-wave documentation: `fitness-config.example.toml` plus a new `fitness-config.partial-override.example.json` showing minimum-diff style.

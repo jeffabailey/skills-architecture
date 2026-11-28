@@ -1,6 +1,6 @@
 """Pure-function unit tests for the resolver: walk_up_chain.
 
-The resolver walks up from a target path looking for fitness-config.jsonc
+The resolver walks up from a target path looking for fitness-config.toml
 in each ancestor directory. It returns the chain in precedence order:
 nearest-to-target first (highest precedence), repo-root last (lowest).
 
@@ -36,7 +36,7 @@ from .test_write_gate import (UNIVERSE, config_file, formatted, indents, is_, pr
 
 def _write_config(at: Path) -> Path:
     at.parent.mkdir(parents=True, exist_ok=True)
-    cfg = at / "fitness-config.jsonc" if at.is_dir() else at
+    cfg = at / "fitness-config.toml" if at.is_dir() else at
     cfg.write_text("{}")
     return cfg
 
@@ -71,13 +71,13 @@ def test_walk_up_chain_returns_chain_in_precedence_order(
     expected: list[Path] = []
     if expect_root:
         _write_config(tmp_path)
-        expected_root = tmp_path / "fitness-config.jsonc"
+        expected_root = tmp_path / "fitness-config.toml"
     if override_subpath is not None:
         module_dir = tmp_path / override_subpath
         module_dir.mkdir(parents=True)
         if expect_override:
             _write_config(module_dir)
-            expected.append(module_dir / "fitness-config.jsonc")
+            expected.append(module_dir / "fitness-config.toml")
         start_dir = module_dir
     else:
         start_dir = tmp_path / "a" / "b" / "c"
@@ -104,14 +104,14 @@ def test_walk_up_chain_stops_at_stop_boundary_and_excludes_ancestors_above(tmp_p
     outer = tmp_path / "outer"
     inner = outer / "inner"
     inner.mkdir(parents=True)
-    (tmp_path / "fitness-config.jsonc").write_text("{}")  # ABOVE stop -> ignored
-    (outer / "fitness-config.jsonc").write_text("{}")     # AT stop -> included
+    (tmp_path / "fitness-config.toml").write_text("{}")  # ABOVE stop -> ignored
+    (outer / "fitness-config.toml").write_text("{}")     # AT stop -> included
     target = inner / "leaf.txt"
     target.touch()
 
     chain = resolution.walk_up_chain(target, stop=outer)
 
-    assert chain == [outer / "fitness-config.jsonc"]
+    assert chain == [outer / "fitness-config.toml"]
 
 
 # ---------------------------------------------------------------------------
@@ -138,7 +138,7 @@ def test_walk_up_chain_with_status_reports_depth_cap_status(
     expected_chain_nonempty: bool,
 ):
     if write_root_config:
-        (tmp_path / "fitness-config.jsonc").write_text("{}")
+        (tmp_path / "fitness-config.toml").write_text("{}")
 
     cursor = tmp_path
     for i in range(depth):
@@ -154,7 +154,7 @@ def test_walk_up_chain_with_status_reports_depth_cap_status(
         f"case={case_id}: depth_capped={status.depth_capped}"
     )
     if expected_chain_nonempty:
-        assert status.chain == [tmp_path / "fitness-config.jsonc"]
+        assert status.chain == [tmp_path / "fitness-config.toml"]
     else:
         assert status.chain == []
 
@@ -179,7 +179,7 @@ def _config_trees(anchor: Path, target: Path):
     """Config files anywhere from the workspace down to target, incl. above the anchor."""
     folders = [target, *target.parents]
     return st.sets(st.sampled_from(folders)).map(
-        lambda chosen: frozenset(folder / "fitness-config.jsonc" for folder in chosen))
+        lambda chosen: frozenset(folder / "fitness-config.toml" for folder in chosen))
 
 
 def _inside(path: Path, anchor: Path) -> bool:
@@ -203,8 +203,8 @@ def test_anchored_chain_never_contains_a_config_outside_the_anchor(data, anchor_
     chain, error = resolution.anchored_chain(target, anchor, has_config)
     after = {"chain": chain, "probed_outside_anchor": probed_outside}
 
-    expected_chain = [folder / "fitness-config.jsonc" for folder in target.parents
-                      if folder / "fitness-config.jsonc" in tree
+    expected_chain = [folder / "fitness-config.toml" for folder in target.parents
+                      if folder / "fitness-config.toml" in tree
                       and (folder == anchor or anchor in folder.parents)]
     state_delta.assert_state_delta(before, after, {"chain", "probed_outside_anchor"}, {
         "chain": is_([] if outside else expected_chain),
@@ -232,7 +232,7 @@ def test_save_under_a_root_config_keeps_it_only_when_the_merged_config_is_valid(
     after = universe_snapshot(folder, outcome)
     merged_is_valid = leaked_weight == 0
     state_delta.assert_state_delta(before, after, UNIVERSE, {
-        "fitness-config.jsonc": is_(checked.canonical.encode("utf-8") if merged_is_valid else None),
+        "fitness-config.toml": is_(checked.canonical.encode("utf-8") if merged_is_valid else None),
         "status": is_("created" if merged_is_valid else "verify-failed-rolled-back"),
     })
 
@@ -272,7 +272,7 @@ def test_walk_up_depth_cap_fires_exactly_past_64_folders(levels):
 
 def test_a_folder_named_like_the_config_is_not_part_of_the_chain(tmp_path: Path):
     root_config = _write_config(tmp_path)
-    (tmp_path / "services" / "fitness-config.jsonc").mkdir(parents=True)
+    (tmp_path / "services" / "fitness-config.toml").mkdir(parents=True)
     target = tmp_path / "services" / "billing"
     target.mkdir()
 

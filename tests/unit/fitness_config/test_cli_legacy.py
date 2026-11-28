@@ -8,6 +8,7 @@ as the write gate, so it never truncates a file that appears meanwhile.
 from __future__ import annotations
 
 import json
+import tomllib
 import subprocess
 import sys
 from pathlib import Path
@@ -21,29 +22,29 @@ def _run(*args: str, cwd: Path) -> subprocess.CompletedProcess:
 
 
 def test_legacy_show_of_malformed_json_fails_naming_the_file(tmp_path):
-    (tmp_path / "fitness-config.jsonc").write_text("{not json")
-    result = _run("show", "fitness-config.jsonc", cwd=tmp_path)
+    (tmp_path / "fitness-config.toml").write_text("{not json")
+    result = _run("show", "fitness-config.toml", cwd=tmp_path)
     assert result.returncode == 1
     assert result.stdout == ""
-    assert "fitness-config.jsonc" in result.stderr
+    assert "fitness-config.toml" in result.stderr
 
 
 def test_legacy_show_of_a_missing_file_prints_the_defaults(tmp_path):
-    result = _run("show", "fitness-config.jsonc", cwd=tmp_path)
+    result = _run("show", "fitness-config.toml", cwd=tmp_path)
     assert result.returncode == 0, result.stderr
     assert sum(json.loads(result.stdout)["weights"].values()) == 100
 
 
 def test_legacy_init_creates_a_valid_file_and_leaves_no_temp_behind(tmp_path):
-    created = tmp_path / "fitness-config.jsonc"
+    created = tmp_path / "fitness-config.toml"
     result = _run("init", created.name, cwd=tmp_path)
     assert result.returncode == 0, result.stderr
-    assert json.loads(created.read_text())["version"] == 1
-    assert [p.name for p in tmp_path.iterdir()] == ["fitness-config.jsonc"]
+    assert tomllib.loads(created.read_text())["version"] == 1
+    assert [p.name for p in tmp_path.iterdir()] == ["fitness-config.toml"]
 
 
 def test_legacy_init_never_overwrites(tmp_path):
-    existing = tmp_path / "fitness-config.jsonc"
+    existing = tmp_path / "fitness-config.toml"
     existing.write_text("keep me")
     result = _run("init", existing.name, cwd=tmp_path)
     assert result.returncode == 1

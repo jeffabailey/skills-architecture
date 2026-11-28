@@ -12,17 +12,17 @@ Feature: Init scaffolds a new module override that passes validate immediately
 
   @AC-06.1 @AC-06.2
   Scenario: Init seeds a new module override from the current root effective config
-    Given the repo has a valid root fitness-config.jsonc with the default weights
-    And no fitness-config.jsonc exists at "infrastructure/modules/redis"
+    Given the repo has a valid root fitness-config.toml with the default weights
+    And no fitness-config.toml exists at "infrastructure/modules/redis"
     When Devin initializes an override at "infrastructure/modules/redis"
-    Then a new fitness-config.jsonc appears at "infrastructure/modules/redis/fitness-config.jsonc"
+    Then a new fitness-config.toml appears at "infrastructure/modules/redis/fitness-config.toml"
     And the new file declares all 10 domain weights matching the root values
     And the init command exits with success
     And validating the effective config at "infrastructure/modules/redis" exits with success
 
   @AC-06.3
   Scenario: Init refuses to overwrite an existing module override
-    Given a module override already exists at "infrastructure/modules/postgresql/fitness-config.jsonc"
+    Given a module override already exists at "infrastructure/modules/postgresql/fitness-config.toml"
     When Devin initializes an override at "infrastructure/modules/postgresql"
     Then the init command exits with a non-zero status
     And the error names the existing file
@@ -30,10 +30,10 @@ Feature: Init scaffolds a new module override that passes validate immediately
 
   @AC-06.4
   Scenario: Init falls back to default weights when no root config exists
-    Given the repo has no root fitness-config.jsonc
-    And no fitness-config.jsonc exists at "infrastructure/modules/redis"
+    Given the repo has no root fitness-config.toml
+    And no fitness-config.toml exists at "infrastructure/modules/redis"
     When Devin initializes an override at "infrastructure/modules/redis"
-    Then a new fitness-config.jsonc appears at "infrastructure/modules/redis/fitness-config.jsonc"
+    Then a new fitness-config.toml appears at "infrastructure/modules/redis/fitness-config.toml"
     And the new file declares the documented default weights
     And the output notes that no root config was found and defaults were used
     And the init command exits with success

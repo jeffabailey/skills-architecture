@@ -20,8 +20,8 @@ Feature: Devin previews module-specific weights before reviewing his Postgres mo
   a full review.
 
   Scenario: Devin previews module-specific weights for a Postgres review target
-    Given the repo has a root fitness-config.jsonc with weights "architecture=14, security=14, reliability=10, testing=10, performance=10, algorithms=10, data=10, accessibility=8, process=8, maintainability=6"
-    And a module override at "infrastructure/modules/postgresql/fitness-config.jsonc" sets weights "architecture=14, security=14, reliability=20, testing=10, performance=6, algorithms=4, data=30, accessibility=0, process=1, maintainability=1"
+    Given the repo has a root fitness-config.toml with weights "architecture=14, security=14, reliability=10, testing=10, performance=10, algorithms=10, data=10, accessibility=8, process=8, maintainability=6"
+    And a module override at "infrastructure/modules/postgresql/fitness-config.toml" sets weights "architecture=14, security=14, reliability=20, testing=10, performance=6, algorithms=4, data=30, accessibility=0, process=1, maintainability=1"
     And the file "infrastructure/modules/postgresql/main.tf" exists
     When Devin previews the resolved config for "infrastructure/modules/postgresql/main.tf"
     Then the preview confirms the override applies on top of the root

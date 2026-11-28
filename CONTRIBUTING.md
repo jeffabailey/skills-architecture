@@ -33,7 +33,7 @@ skills/<skill-name>/
 ```
 
 - `SKILL.md` must include: YAML frontmatter with `name` and `description` (including trigger phrases) and a `## Workflow` section. Domain review skills must also include a `## Scoring Dimensions` section. Utility skills (`review-full`, `review-jit-test-gen`, `review-apply`) and general development skills (such as `generate-commit` or `version-skills`) may omit scoring dimensions.
-- The resolver's built-in defaults live in `scripts/fitness_config` and must match the weights listed in `README.md` and the table below. A repository may own its review policy in a tracked root `fitness-config.jsonc` (or a scoped override); that effective configuration overrides the built-in defaults. In the documentation, say which values are defaults and which this repository has chosen. `skills/review-full/SKILL.md` takes its weights from the resolver.
+- The resolver's built-in defaults live in `scripts/fitness_config` and must match the weights listed in `README.md` and the table below. A repository may own its review policy in a tracked root `fitness-config.toml` (or a scoped override); that effective configuration overrides the built-in defaults. In the documentation, say which values are defaults and which this repository has chosen. `skills/review-full/SKILL.md` takes its weights from the resolver.
 - Trigger phrases must be domain-specific, so each one fires only its own skill (see [ADR 0001](docs/adrs/0001-skill-based-review-architecture.md)).
 
 ### Naming
@@ -44,7 +44,7 @@ skills/<skill-name>/
 
 ### Scoring weights
 
-The table below lists the built-in defaults, used when a repository has no `fitness-config.jsonc`. This repository owns a different policy in its tracked root `fitness-config.jsonc`; review runs resolve that file and should report the effective weights in their provenance lines. Keep this table to the built-in defaults.
+The table below lists the built-in defaults, used when a repository has no `fitness-config.toml`. This repository owns a different policy in its tracked root `fitness-config.toml`; review runs resolve that file and should report the effective weights in their provenance lines. Keep this table to the built-in defaults.
 
 The current built-in domain weights (used by `review-full`) are:
 

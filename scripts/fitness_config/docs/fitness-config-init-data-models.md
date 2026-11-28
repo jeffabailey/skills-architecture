@@ -22,7 +22,7 @@ Known domains, in canonical order (the `DEFAULT_WEIGHTS` order, same as the exam
 - Top-level key order: `version`, `weights`, `statusThresholds`, `security`, `scoring`.
 - Nested key order: the `DEFAULT_*` order.
 - 2-space indent, two-element numeric arrays inline (`[8, 10]`), UTF-8, LF, trailing newline.
-- Fitness function: the canonical rendering of the built-in defaults is **byte-identical** to `fitness-config.example.json`.
+- Fitness function: the canonical rendering of the built-in defaults is **byte-identical** to `fitness-config.example.toml`.
 - **Fingerprint**: the first 12 hex characters of SHA-256 over the canonical bytes. Shown to the user as `Proposal: <fp>` and passed back as `--expect`.
 
 ## 3. Purpose Profiles (`skills/fitness-config-init/references/purpose-profiles.md`)
@@ -65,20 +65,20 @@ cwd for every call = **anchor** (git top-level, or the target when there is no r
 
 | Invocation | Reads | Writes | stdout (first line = status token) | Exit |
 |---|---|---|---|---|
-| `init --path T` (existing) | chain above T | T/fitness-config.jsonc seed | unchanged | unchanged |
+| `init --path T` (existing) | chain above T | T/fitness-config.toml seed | unchanged | unchanged |
 | `init --path T --dry-run` | chain above T (never above the anchor) | nothing | `STATUS: baseline`, `Baseline-Source: defaults \| chain`, chain paths, canonical JSON | 0; 1 on chain error |
-| `init --path T --from - --dry-run` | stdin proposal, existing T/fitness-config.jsonc, chain | nothing | `STATUS: would-create \| would-replace \| unchanged \| invalid \| existing-malformed \| existing-not-a-file`, `Proposal: <fp>`, diff lines, canonical JSON | 0 valid; 1 invalid or existing-not-a-file (errors on stderr, one per line) |
-| `init --path T --from - --expect FP` | same | T/fitness-config.jsonc only if absent (exclusive create) | `STATUS: created \| unchanged \| refused-exists \| fingerprint-mismatch \| existing-not-a-file \| write-failed \| verify-failed-rolled-back` | 0 created/unchanged; 1 otherwise |
-| `init --path T --from - --expect FP --force` | same | replaces T/fitness-config.jsonc atomically | `STATUS: replaced \| unchanged \| fingerprint-mismatch \| existing-not-a-file \| write-failed \| verify-failed-rolled-back` | 0 replaced/unchanged; 1 otherwise |
+| `init --path T --from - --dry-run` | stdin proposal, existing T/fitness-config.toml, chain | nothing | `STATUS: would-create \| would-replace \| unchanged \| invalid \| existing-malformed \| existing-not-a-file`, `Proposal: <fp>`, diff lines, canonical JSON | 0 valid; 1 invalid or existing-not-a-file (errors on stderr, one per line) |
+| `init --path T --from - --expect FP` | same | T/fitness-config.toml only if absent (exclusive create) | `STATUS: created \| unchanged \| refused-exists \| fingerprint-mismatch \| existing-not-a-file \| write-failed \| verify-failed-rolled-back` | 0 created/unchanged; 1 otherwise |
+| `init --path T --from - --expect FP --force` | same | replaces T/fitness-config.toml atomically | `STATUS: replaced \| unchanged \| fingerprint-mismatch \| existing-not-a-file \| write-failed \| verify-failed-rolled-back` | 0 replaced/unchanged; 1 otherwise |
 | `show --path T` (existing) | chain | nothing | unchanged (`Config:` line used verbatim) | unchanged |
 
 `--from` without `--dry-run` requires `--expect`. `--force` requires `--from`. Proposal on stdin must be a JSON object; a parse failure gives `STATUS: invalid`.
 
-Strict reading (every document the resolver reads: the stdin proposal, `validate <file>`, each chain file, the current T/fitness-config.jsonc). The bytes must be UTF-8 text and valid JSON, and no object may set the same key twice at any depth. A proposal that fails gives `STATUS: invalid` with one reason line (`Proposal is not valid UTF-8 text`, `Proposal is not valid JSON: ...`, `Proposal sets the key "<key>" more than once`). A chain file or `validate <file>` that fails is an error naming the file (exit 1). A current file that fails gives `existing-malformed` with `Current file <reason>; cannot diff by value.` Never a traceback.
+Strict reading (every document the resolver reads: the stdin proposal, `validate <file>`, each chain file, the current T/fitness-config.toml). The bytes must be UTF-8 text and valid JSON, and no object may set the same key twice at any depth. A proposal that fails gives `STATUS: invalid` with one reason line (`Proposal is not valid UTF-8 text`, `Proposal is not valid JSON: ...`, `Proposal sets the key "<key>" more than once`). A chain file or `validate <file>` that fails is an error naming the file (exit 1). A current file that fails gives `existing-malformed` with `Current file <reason>; cannot diff by value.` Never a traceback.
 
 Target checks (all `init --path T` forms, before stdin is read or any status is printed): T that exists but is not a folder is exit 2, `Error: target is not a folder: T`. The gate forms (`--dry-run`, `--from -`) also need T to exist: otherwise exit 2, `Error: target folder does not exist: T`. The plain seed `init --path T` still creates a missing T.
 
-`existing-not-a-file` (dry run and save): something other than a regular file (a folder, a dangling link) sits at T/fitness-config.jsonc. The error names the path; no `Proposal:` line is printed, because no save can succeed there; exit 1; nothing is written. It is a failure status of its own, not `existing-malformed` (which is a successful dry run that `--force` can replace) and not `write-failed` (which is a save that was attempted).
+`existing-not-a-file` (dry run and save): something other than a regular file (a folder, a dangling link) sits at T/fitness-config.toml. The error names the path; no `Proposal:` line is printed, because no save can succeed there; exit 1; nothing is written. It is a failure status of its own, not `existing-malformed` (which is a successful dry run that `--force` can replace) and not `write-failed` (which is a save that was attempted).
 
 ### 6.1 Diff lines (dry-run with an existing file)
 
@@ -94,7 +94,7 @@ Leaf paths are dot-joined; a two-element range is one leaf. Order: canonical ord
 
 ### 6.2 Write-gate sequence (inside `--from` without `--dry-run`)
 
-1. Parse stdin and run strict validation plus completeness rules; if they fail, `invalid`. Then, if something other than a regular file is at T/fitness-config.jsonc, `existing-not-a-file`.
+1. Parse stdin and run strict validation plus completeness rules; if they fail, `invalid`. Then, if something other than a regular file is at T/fitness-config.toml, `existing-not-a-file`.
 2. Canonicalize and fingerprint; if ≠ `--expect`, `fingerprint-mismatch`.
 3. Chain pre-check above T: parse and version (existing functions); if it fails, the existing error message.
 4. Existing file: equal object means `unchanged` (no write, mtime kept). Present without `--force` means `refused-exists`.
@@ -108,6 +108,6 @@ Location: the seed/baseline path shared by `init --path` (all forms), today `cmd
 Rule: resolve target and base. If target == base, the chain is empty and the seed is the built-in defaults. If the target is not inside base, exit 2. Otherwise walk from `target.parent` with `stop=base`, as today.
 
 Required tests (tmp_path):
-- (a) A `fitness-config.jsonc` placed in a directory *above* the anchor, with target == anchor: the baseline is the built-in defaults and the upper file is never read.
+- (a) A `fitness-config.toml` placed in a directory *above* the anchor, with target == anchor: the baseline is the built-in defaults and the upper file is never read.
 - (b) The same case for plain `init --path .`: the seeded file equals the defaults.
 - (c) A target outside the anchor: exit 2 and nothing written.

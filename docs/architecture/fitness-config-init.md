@@ -45,7 +45,7 @@ C4Container
     Container(signals, "purpose-signals.md", "Markdown reference", "Evidence signals per archetype and the confidence rubric")
     Container(profiles, "purpose-profiles.md", "Markdown table", "Six archetype weight profiles, floor 1, sum 100")
     Container(resolver, "fitness-config.py", "Python 3 stdlib CLI", "Baseline, strict validation, canonical render, diff, fingerprint, gated atomic write, show")
-    ContainerDb(example, "fitness-config.example.json", "JSON", "Mirror of built-in defaults; degraded-mode baseline")
+    ContainerDb(example, "fitness-config.example.toml", "JSON", "Mirror of built-in defaults; degraded-mode baseline")
     Container(rf, "review-full", "Existing skill", "10-domain review, unchanged")
   }
   System_Ext(project, "Target project files")

@@ -20,7 +20,7 @@ fixtures registered here become visible to the importing module.
 
 from __future__ import annotations
 
-import json
+import tomllib
 
 from pytest_bdd import given, parsers, then, when
 
@@ -293,7 +293,7 @@ def config_identical_to_reviewed(workspace, context, target):
     saved = path.read_bytes()
     assert reviewed["canonical"] is not None, "the check showed no config to compare with"
     assert saved.decode("utf-8") == reviewed["canonical"], "saved bytes differ from the reviewed proposal"
-    assert json.loads(saved) == reviewed["proposal"]
+    assert tomllib.loads(saved.decode("utf-8") if isinstance(saved, bytes) else saved) == reviewed["proposal"]
     assert fingerprint_of(saved.decode("utf-8")) == reviewed["fingerprint"]
     now = workspace.snapshot()
     assert_state_delta(context["initial"], now, universe_of(context["initial"], now),
@@ -356,7 +356,7 @@ def _starting_config(context) -> dict:
     require_status(starting, "baseline")
     assert starting.run.exit_code == 0, starting.run.describe()
     assert starting.canonical_text, starting.run.describe()
-    return json.loads(starting.canonical_text)
+    return tomllib.loads(starting.canonical_text)
 
 
 @then("the starting weights are the built-in defaults")

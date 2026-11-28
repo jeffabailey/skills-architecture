@@ -70,4 +70,4 @@ Feature: Kenji uses a full review to ground the proposal in real findings
   Scenario: A full review writes only the report and the config
     Given fieldnotes's working tree is clean in git
     When Kenji completes a full-mode run and accepts the proposal
-    Then git shows only docs/fitness-report.md and fitness-config.jsonc as changed
+    Then git shows only docs/fitness-report.md and fitness-config.toml as changed

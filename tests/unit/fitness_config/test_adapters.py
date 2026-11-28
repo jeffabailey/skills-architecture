@@ -35,7 +35,7 @@ def _folder_listing(folder: Path) -> dict[str, bytes]:
 def test_restore_puts_back_the_state_before_the_save():
     with tempfile.TemporaryDirectory() as scratch:
         folder = Path(scratch)
-        config_file = adapters.config_file_at(folder / "fitness-config.jsonc")
+        config_file = adapters.config_file_at(folder / "fitness-config.toml")
 
         assert config_file.create(PRIOR) == (write_gate.GateStatus.CREATED, None)
         assert config_file.replace(SAVED) == (write_gate.GateStatus.REPLACED, None)
@@ -47,7 +47,7 @@ def test_restore_puts_back_the_state_before_the_save():
         config_file.restore(None)
         after_second_restore = _folder_listing(folder)
 
-    assert after_replace == {"fitness-config.jsonc": PRIOR}
+    assert after_replace == {"fitness-config.toml": PRIOR}
     assert after_create == after_second_restore == {}
 
 
@@ -56,7 +56,7 @@ def test_a_created_config_is_a_plain_data_file(umask):
     previous_umask = os.umask(umask)
     try:
         with tempfile.TemporaryDirectory() as scratch:
-            path = Path(scratch) / "fitness-config.jsonc"
+            path = Path(scratch) / "fitness-config.toml"
             adapters.config_file_at(path).create(SAVED)
             mode = stat.S_IMODE(path.stat().st_mode)
     finally:

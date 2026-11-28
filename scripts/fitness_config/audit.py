@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 _INLINE_WEIGHTS = re.compile(r'"weights"\s*:\s*\{')
-_DIRECT_LOAD = re.compile(r"(json\.load.*fitness-config\.json|open.*fitness-config\.json)")
+_DIRECT_LOAD = re.compile(r"(tomllib\.load.*fitness-config\.toml|json\.load.*fitness-config\.toml|open.*fitness-config\.toml)")
 
 Hit = tuple[Path, int, str]
 
@@ -70,6 +70,6 @@ def cmd_audit(repo_root: Path) -> int:
                 "  Fix: replace the inline table with a CLI invocation: "
                 "python3 scripts/fitness-config.py show --path <target>")
     if direct_hits:
-        _report("Direct fitness-config.jsonc loads found (forbidden by US-08 / AC-08.4):", direct_hits,
+        _report("Direct fitness-config.toml loads found (forbidden by US-08 / AC-08.4):", direct_hits,
                 "  Fix: invoke the resolver CLI instead of reading the file directly.")
     return 1

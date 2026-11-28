@@ -25,7 +25,7 @@ Feature: The init skill stays consistent with the rest of the fitness bundle
 
   @error
   Scenario: The config audit catches the init skill guide reading the config file directly
-    Given a skills checkout whose fitness-config-init guide reads fitness-config.jsonc directly
+    Given a skills checkout whose fitness-config-init guide reads fitness-config.toml directly
     When the maintainer runs the config audit on that checkout
     Then the audit fails and names the fitness-config-init guide
 

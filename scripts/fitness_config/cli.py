@@ -40,11 +40,11 @@ def _load_legacy(path: Path) -> dict | None:
     return config
 
 
-def _create_json(path: Path, config: dict) -> str | None:
-    """Create path holding config, exclusively and atomically (the write gate's
-    ConfigFile.create). Returns None, or an error line when nothing was written."""
+def _create_config_file(path: Path, config: dict) -> str | None:
+    """Create path holding config as canonical TOML, exclusively and atomically (the
+    write gate's ConfigFile.create). Returns None, or an error line when nothing was written."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = json.dumps(config, indent=2).encode("utf-8")
+    data = render_canonical(config).encode("utf-8")
     status, message = config_file_at(path).create(data)
     if status == GateStatus.CREATED:
         return None
@@ -61,7 +61,7 @@ def cmd_validate(path: Path) -> int:
     """Legacy `validate [path]`: strict per-file rules; errors name the file (NFR-3)."""
     data = _load_legacy(path)
     if data is None:
-        print(f"Error: {path} not found or invalid JSON", file=sys.stderr)
+        print(f"Error: {path} not found or invalid TOML", file=sys.stderr)
         return EXIT_FAILED
     violations = validate_config(data)
     if violations:
@@ -77,7 +77,7 @@ def cmd_init(path: Path) -> int:
     if path.exists():
         print(f"Error: {path} already exists", file=sys.stderr)
         return EXIT_FAILED
-    error = _create_json(path, build_seed_config([]))
+    error = _create_config_file(path, build_seed_config([]))
     if error is not None:
         print(error, file=sys.stderr)
         return EXIT_FAILED
@@ -119,7 +119,7 @@ def _depth_cap_error_message(target: Path) -> str:
         f"Error: pathological-tree depth limit (>{WALK_UP_DEPTH_CAP} levels) "
         f"reached while resolving config from {target}.\n"
         f"  Fix: invoke from a path within a normal repo tree, "
-        f"or place a fitness-config.jsonc above the target so resolution can anchor."
+        f"or place a fitness-config.toml above the target so resolution can anchor."
     )
 
 
@@ -172,7 +172,7 @@ def cmd_validate_path(target: Path, base: Path) -> int:
     if chain:
         print(f"Valid: merged config from {chain[0]}")
     else:
-        print("Valid: built-in defaults (no fitness-config.jsonc found)")
+        print("Valid: built-in defaults (no fitness-config.toml found)")
     return EXIT_OK
 
 
@@ -209,7 +209,7 @@ def _report_failure(failure: _ChainFailure) -> int:
 
 
 def cmd_init_path(target: Path, base: Path) -> int:
-    """`init --path T`: seed T/fitness-config.jsonc from the anchored chain's
+    """`init --path T`: seed T/fitness-config.toml from the anchored chain's
     effective config (or the defaults, said on stdout); never overwrite."""
     out_path = target / CONFIG_FILENAME
     if out_path.exists():
@@ -218,12 +218,12 @@ def cmd_init_path(target: Path, base: Path) -> int:
     _, raw_configs, failure = _read_anchored_configs(target, base)
     if failure is not None:
         return _report_failure(failure)
-    error = _create_json(out_path, build_seed_config(raw_configs))
+    error = _create_config_file(out_path, build_seed_config(raw_configs))
     if error is not None:
         print(error, file=sys.stderr)
         return EXIT_FAILED
     if not raw_configs:
-        print("No root fitness-config.jsonc found; seeded with documented default weights.")
+        print("No root fitness-config.toml found; seeded with documented default weights.")
     print("Created:", out_path)
     return EXIT_OK
 
@@ -309,7 +309,7 @@ def _usage_error(args) -> str | None:
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Manage fitness-config.jsonc for project fitness review skills."
+        description="Manage fitness-config.toml for project fitness review skills."
     )
     parser.add_argument(
         "command",
@@ -320,7 +320,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "path",
         nargs="?",
         default=None,
-        help="Config file path (default: fitness-config.jsonc) — legacy mode for show/validate/init",
+        help="Config file path (default: fitness-config.toml) — legacy mode for show/validate/init",
     )
     parser.add_argument(
         "--path",

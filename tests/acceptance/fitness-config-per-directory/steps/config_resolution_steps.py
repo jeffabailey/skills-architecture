@@ -16,6 +16,7 @@ This module covers:
 from __future__ import annotations
 
 import json
+import tomllib
 import time
 from pathlib import Path
 
@@ -47,7 +48,7 @@ scenarios(
 # ---------------------------------------------------------------------------
 
 @given(parsers.parse(
-    'the repo has a root fitness-config.jsonc with weights "{spec}"'
+    'the repo has a root fitness-config.toml with weights "{spec}"'
 ))
 def root_config_with_weights(repo: RepoTree, spec: str):
     repo.write_root_config(
@@ -58,28 +59,28 @@ def root_config_with_weights(repo: RepoTree, spec: str):
     )
 
 
-@given("the repo has a root fitness-config.jsonc with the default weights")
+@given("the repo has a root fitness-config.toml with the default weights")
 def root_config_with_defaults(repo: RepoTree):
     repo.write_default_root_config()
 
 
-@given("Devin has a clean repo with a fitness-config.jsonc at the repo root using the default weights")
+@given("Devin has a clean repo with a fitness-config.toml at the repo root using the default weights")
 def background_root_default(repo: RepoTree):
     repo.write_default_root_config()
 
 
-@given("the repo has a valid root fitness-config.jsonc")
+@given("the repo has a valid root fitness-config.toml")
 def root_config_valid(repo: RepoTree):
     repo.write_default_root_config()
 
 
-@given("the repo has a valid root fitness-config.jsonc with the default weights")
+@given("the repo has a valid root fitness-config.toml with the default weights")
 def root_config_valid_default(repo: RepoTree):
     repo.write_default_root_config()
 
 
 @given(parsers.parse(
-    'the repo has a root fitness-config.jsonc with weights "{spec}" and status thresholds healthy "{healthy}"'
+    'the repo has a root fitness-config.toml with weights "{spec}" and status thresholds healthy "{healthy}"'
 ))
 def root_config_with_status(repo: RepoTree, spec: str, healthy: str):
     repo.write_root_config(
@@ -94,44 +95,44 @@ def root_config_with_status(repo: RepoTree, spec: str, healthy: str):
 def root_status_8_10(repo: RepoTree):
     # Already covered by default root in scenarios that use this step alongside the
     # default-weights Background, but we repeat to make a standalone Given safe.
-    if not repo.exists("fitness-config.jsonc"):
+    if not repo.exists("fitness-config.toml"):
         repo.write_default_root_config()
 
 
-@given("the repo has no fitness-config.jsonc at any level")
+@given("the repo has no fitness-config.toml at any level")
 def no_config_anywhere(repo: RepoTree):
     # The Background may have written a root config; this Given overrides
-    # the Background to establish a tree with no fitness-config.jsonc anywhere.
-    root_cfg = repo.path_at("fitness-config.jsonc")
+    # the Background to establish a tree with no fitness-config.toml anywhere.
+    root_cfg = repo.path_at("fitness-config.toml")
     if root_cfg.exists():
         root_cfg.unlink()
     # Confirm there is none anywhere in the tree.
-    for stray in repo.root.rglob("fitness-config.jsonc"):
+    for stray in repo.root.rglob("fitness-config.toml"):
         stray.unlink()
 
 
-@given("the repo has only a root fitness-config.jsonc and no module overrides anywhere")
+@given("the repo has only a root fitness-config.toml and no module overrides anywhere")
 def only_root_config(repo: RepoTree):
     repo.write_default_root_config()
 
 
-@given("the repo has no root fitness-config.jsonc")
+@given("the repo has no root fitness-config.toml")
 def no_root_config(repo: RepoTree):
-    assert not repo.exists("fitness-config.jsonc")
+    assert not repo.exists("fitness-config.toml")
 
 
-@given("the repo has no fitness-config.jsonc at the root")
+@given("the repo has no fitness-config.toml at the root")
 def no_root_config_at_root(repo: RepoTree):
     # Milestone-5 phrasing for the bare-`init` backward-compat scenario.
     # Same precondition as `no_root_config` but co-located here so pytest-bdd
     # 8.x can resolve it from this scenario module.
-    if repo.exists("fitness-config.jsonc"):
-        repo.path_at("fitness-config.jsonc").unlink()
-    assert not repo.exists("fitness-config.jsonc")
+    if repo.exists("fitness-config.toml"):
+        repo.path_at("fitness-config.toml").unlink()
+    assert not repo.exists("fitness-config.toml")
 
 
 @given(parsers.parse(
-    'the repo has a root fitness-config.jsonc whose weights sum to 95 in isolation'
+    'the repo has a root fitness-config.toml whose weights sum to 95 in isolation'
 ))
 def root_config_invalid_sum(repo: RepoTree):
     bad_weights = dict(DEFAULT_WEIGHTS)
@@ -202,17 +203,17 @@ def file_exists(repo: RepoTree, path: str):
     repo.touch_file(path)
 
 
-@given(parsers.parse('no fitness-config.jsonc exists in "{path}"'))
+@given(parsers.parse('no fitness-config.toml exists in "{path}"'))
 def no_config_at(repo: RepoTree, path: str):
-    candidate = repo.path_at(path) / "fitness-config.jsonc"
+    candidate = repo.path_at(path) / "fitness-config.toml"
     assert not candidate.exists()
 
 
 @given(parsers.parse('no override exists anywhere under "{path}"'))
 def no_override_under(repo: RepoTree, path: str):
     repo.make_dir(path)
-    # Walk and confirm no fitness-config.jsonc anywhere in subtree.
-    for sub in repo.path_at(path).rglob("fitness-config.jsonc"):
+    # Walk and confirm no fitness-config.toml anywhere in subtree.
+    for sub in repo.path_at(path).rglob("fitness-config.toml"):
         raise AssertionError(f"Unexpected override file present: {sub}")
 
 
@@ -261,7 +262,7 @@ def preview_both_args(repo: RepoTree, path: str, context: dict):
 
 @when("Devin previews the resolved config supplying both a positional path and --path")
 def preview_both_default(repo: RepoTree, context: dict):
-    context["preview"] = repo.run("show", "fitness-config.jsonc", "--path", ".")
+    context["preview"] = repo.run("show", "fitness-config.toml", "--path", ".")
 
 
 @when("Devin previews the resolved config without specifying a path")
@@ -301,7 +302,7 @@ def preview_deep_one(repo: RepoTree, context: dict):
 
 
 @given(parsers.parse(
-    'Devin invokes resolution from a path {depth:d} levels deep with no fitness-config.jsonc on the way up'
+    'Devin invokes resolution from a path {depth:d} levels deep with no fitness-config.toml on the way up'
 ))
 def deep_path_no_config(repo: RepoTree, depth: int, context: dict):
     parts = [f"d{i}" for i in range(depth)]
@@ -317,7 +318,7 @@ def target_10_deep(repo: RepoTree, context: dict):
     repo.touch_file(f"{rel}/leaf.txt")
     override_dir = "/".join(parts[:8])
     repo.write_config_at(
-        f"{override_dir}/fitness-config.jsonc",
+        f"{override_dir}/fitness-config.toml",
         {"version": 1, "weights": dict(DEFAULT_WEIGHTS)},
     )
     context["deep_path"] = f"{rel}/leaf.txt"
@@ -359,7 +360,7 @@ def then_module_first(context: dict):
     assert block is not None
     chain = block["source_chain"]
     assert len(chain) >= 1
-    assert "postgresql/fitness-config.jsonc" in chain[0]
+    assert "postgresql/fitness-config.toml" in chain[0]
 
 
 @then("the preview names the root config as the next source in precedence")
@@ -368,7 +369,7 @@ def then_root_second(context: dict):
     assert block is not None
     chain = block["source_chain"]
     assert len(chain) >= 2
-    assert chain[-1].endswith("fitness-config.jsonc")
+    assert chain[-1].endswith("fitness-config.toml")
     assert "postgresql" not in chain[-1]
 
 
@@ -379,7 +380,7 @@ def then_chain_module_root(context: dict):
     chain = block["source_chain"]
     assert len(chain) == 2, f"expected 2 entries, got {chain}"
     assert "modules/" in chain[0]
-    assert chain[1].endswith("fitness-config.jsonc")
+    assert chain[1].endswith("fitness-config.toml")
 
 
 @then('the effective weights reflect "data=30" from the override')
@@ -395,7 +396,7 @@ def then_same_chain(context: dict):
     assert block is not None
     chain = block["source_chain"]
     assert len(chain) == 2
-    assert "postgresql/fitness-config.jsonc" in chain[0]
+    assert "postgresql/fitness-config.toml" in chain[0]
 
 
 @then("the preview explains that the override was found by walking up from the input path")
@@ -411,22 +412,22 @@ def then_root_only_chain(context: dict):
     assert block is not None
     chain = block["source_chain"]
     assert len(chain) == 1, f"expected single-entry chain, got {chain}"
-    assert chain[0].endswith("fitness-config.jsonc")
+    assert chain[0].endswith("fitness-config.toml")
 
 
 @then("the effective weights match the root config exactly")
 def then_weights_match_root(context: dict, repo: RepoTree):
-    root_data = repo.read_json("fitness-config.jsonc")
+    root_data = repo.read_json("fitness-config.toml")
     block = find_embedded_json_block(context["preview"].stdout)
     assert block is not None
     for k, v in root_data["weights"].items():
         assert block["effective"]["weights"][k] == v
 
 
-@then('the preview reports "built-in defaults (no fitness-config.jsonc found)"')
+@then('the preview reports "built-in defaults (no fitness-config.toml found)"')
 def then_defaults_message(context: dict):
     assert "built-in defaults" in context["preview"].stdout
-    assert "no fitness-config.jsonc found" in context["preview"].stdout
+    assert "no fitness-config.toml found" in context["preview"].stdout
 
 
 @then("the effective weights match the documented default weights")
@@ -492,7 +493,7 @@ def then_override_weights(context: dict, spec: str):
 def then_all_from_override(context: dict, repo: RepoTree):
     block = find_embedded_json_block(context["preview"].stdout)
     assert block is not None
-    override = repo.read_json("infrastructure/modules/postgresql/fitness-config.jsonc")
+    override = repo.read_json("infrastructure/modules/postgresql/fitness-config.toml")
     for k, v in override["weights"].items():
         assert block["effective"]["weights"][k] == v
 
@@ -501,7 +502,7 @@ def then_all_from_override(context: dict, repo: RepoTree):
 def then_none_inherited(context: dict, repo: RepoTree):
     # Tautologically holds when full override is present and previous step passes;
     # we explicitly assert the override sums to 100 here for clarity.
-    override = repo.read_json("infrastructure/modules/postgresql/fitness-config.jsonc")
+    override = repo.read_json("infrastructure/modules/postgresql/fitness-config.toml")
     assert abs(sum(override["weights"].values()) - 100) <= 0.01
 
 
@@ -617,7 +618,7 @@ def then_show_no_path(repo: RepoTree, context: dict):
     text = context["preview"].stdout
     # Legacy show prints JSON of merged-with-defaults config: the root file's
     # values over the documented defaults, all four sections, no version.
-    root = json.loads(repo.path_at("fitness-config.jsonc").read_text(encoding="utf-8"))
+    root = tomllib.loads(repo.path_at("fitness-config.toml").read_text(encoding="utf-8"))
     assert json.loads(text) == {
         "weights": {**DEFAULT_WEIGHTS, **root.get("weights", {})},
         "statusThresholds": root.get("statusThresholds", DEFAULT_STATUS_THRESHOLDS),
@@ -701,7 +702,7 @@ def repo_review_artifacts(repo: RepoTree, context: dict):
     context["audit_root"] = Path(__file__).resolve().parents[4]
 
 
-@when("the CI audit step greps for direct loads of fitness-config.jsonc outside the resolver script")
+@when("the CI audit step greps for direct loads of fitness-config.toml outside the resolver script")
 def run_audit_grep(context: dict):
     import re
     audit_root = context["audit_root"]
@@ -771,7 +772,7 @@ def then_effective_weights_line(context: dict):
     'a module override at "{path}" produces an effective weight total of {total:d} after merge'
 ))
 def m2_override_with_effective_total(repo: RepoTree, path: str, total: int):
-    if not repo.exists("fitness-config.jsonc"):
+    if not repo.exists("fitness-config.toml"):
         repo.write_default_root_config()
     if total == 100:
         weights = {"data": 30, "reliability": 20, "performance": 6, "algorithms": 4,
@@ -820,21 +821,21 @@ def m5_then_validate_succeeded(context: dict):
 @then("the output names the root config as valid")
 def m5_then_root_named_valid(context: dict):
     text = context["validate"].stdout
-    assert "fitness-config.jsonc" in text
+    assert "fitness-config.toml" in text
     assert "Valid" in text or "valid" in text.lower()
 
 
 @then("the error names the root config and the invalid sum")
 def m5_then_root_invalid_named(context: dict):
     text = context["validate"].combined_output
-    assert "fitness-config.jsonc" in text
+    assert "fitness-config.toml" in text
     assert "sum" in text.lower() or "weights" in text.lower()
 
 
-@then(parsers.parse('a root fitness-config.jsonc is created with the documented default weights'))
+@then(parsers.parse('a root fitness-config.toml is created with the documented default weights'))
 def m5_then_root_created_default(repo: RepoTree):
-    assert repo.exists("fitness-config.jsonc")
-    cfg = repo.read_json("fitness-config.jsonc")
+    assert repo.exists("fitness-config.toml")
+    cfg = repo.read_json("fitness-config.toml")
     for k, v in DEFAULT_WEIGHTS.items():
         assert cfg["weights"][k] == v
 

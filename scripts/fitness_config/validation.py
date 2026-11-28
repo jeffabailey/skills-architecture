@@ -205,7 +205,7 @@ def validate_config(config) -> list[str]:
     when every domain is listed. Empty list = valid.
     """
     if not isinstance(config, dict):
-        return ["A fitness config must be a JSON object"]
+        return ["A fitness config must be a TOML table"]
     section_lines = [
         line for name, rule in _SECTION_RULES.items() if name in config
         for line in (rule(config[name]) if isinstance(config[name], dict)

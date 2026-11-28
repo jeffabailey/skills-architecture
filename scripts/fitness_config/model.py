@@ -1,6 +1,6 @@
 """Config model: built-in defaults and the constants every layer shares."""
 
-CONFIG_FILENAME = "fitness-config.jsonc"
+CONFIG_FILENAME = "fitness-config.toml"
 
 # ADR-003: a config without a `version` is version 1; any other version is a
 # hard error, raised before anything is merged.

@@ -24,7 +24,7 @@ For comparison, the built-in starting config (what `init --path <target> --dry-r
 | User-confirmed (answered, or stated in the request) | That archetype's row |
 | `unknown`, or low confidence and no answer | No row. Propose the baseline unchanged, with no reasons |
 
-`mixed` and `unknown` are classifications, not profiles. For a mixed repository, mention that a subfolder can get its own `fitness-config.jsonc` later. Do not create one.
+`mixed` and `unknown` are classifications, not profiles. For a mixed repository, mention that a subfolder can get its own `fitness-config.toml` later. Do not create one.
 
 ## Adjusting a row
 

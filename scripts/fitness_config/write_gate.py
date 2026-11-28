@@ -5,11 +5,11 @@ Pure apart from calls through the ConfigFile port, which the CLI wires to a real
 
 from __future__ import annotations
 
-import json
+import tomllib
 from dataclasses import dataclass, replace
 from typing import Callable, Sequence
 
-from .parsing import has_comments, parse_document
+from .parsing import has_comments, parse_document, parse_proposal
 from .resolution import build_effective_config, deep_merge_chain
 from .render import proposal_fingerprint, render_canonical, render_value_diff, value_diff
 from .validation import validate_effective, validate_proposal
@@ -82,12 +82,12 @@ class GateOutcome:
 
 
 def _read_current(data: bytes) -> tuple[dict | None, str]:
-    """The current config's bytes as a JSON object, or (None, why they are not one)."""
+    """The current config's bytes as a TOML table, or (None, why they are not one)."""
     parsed, unreadable = parse_document(data)
     if unreadable is not None:
         return None, unreadable
     if not isinstance(parsed, dict):
-        return None, "is not a JSON object"
+        return None, "is not a TOML table"
     return parsed, ""
 
 
@@ -96,7 +96,7 @@ def _malformed_note(unreadable: str) -> str:
 
 
 def _prepare_proposal(proposal_text: bytes | str) -> GateOutcome:
-    proposal, unreadable = parse_document(proposal_text)
+    proposal, unreadable = parse_proposal(proposal_text)
     if unreadable is not None:
         return GateOutcome(GateStatus.INVALID, errors=(f"Proposal {unreadable}",))
     errors = validate_proposal(proposal)
@@ -128,7 +128,7 @@ def check_proposal(proposal_text: bytes | str, current: bytes | None,
     if existing is None:
         return replace(prepared, status=GateStatus.EXISTING_MALFORMED,
                        review=(_malformed_note(unreadable),))
-    diff = value_diff(existing, json.loads(prepared.canonical))
+    diff = value_diff(existing, tomllib.loads(prepared.canonical))
     if diff.changes and has_comments(current):
         return replace(prepared, status=GateStatus.EXISTING_HAS_COMMENTS,
                        review=(_comments_note(),) + render_value_diff(diff))
@@ -157,7 +157,7 @@ def save_reviewed_proposal(proposal_text: bytes | str, expected_fingerprint: str
     if prepared.fingerprint != expected_fingerprint:
         return replace(prepared, status=GateStatus.FINGERPRINT_MISMATCH)
     prior = config_file.read()
-    if prior is not None and _read_current(prior)[0] == json.loads(prepared.canonical):
+    if prior is not None and _read_current(prior)[0] == tomllib.loads(prepared.canonical):
         return replace(prepared, status=GateStatus.UNCHANGED)
     if prior is not None and has_comments(prior):
         return replace(prepared, status=GateStatus.REFUSED_COMMENTS,
@@ -179,7 +179,7 @@ def _saved_problems(saved: bytes | None, fingerprint: str,
     text = None if saved is None else saved.decode("utf-8", errors="replace")
     if text is None or proposal_fingerprint(text) != fingerprint:
         return ["the saved file is not the reviewed proposal"]
-    merged = deep_merge_chain([json.loads(text), *configs_above])
+    merged = deep_merge_chain([tomllib.loads(text), *configs_above])
     return validate_effective(build_effective_config(merged), []).errors
 
 

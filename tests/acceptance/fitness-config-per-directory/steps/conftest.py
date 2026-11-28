@@ -5,7 +5,7 @@ Storage adapter: the real filesystem, isolated under pytest's `tmp_path`.
 
 No mocks are used at the acceptance level. Every scenario exercises:
   - real Python subprocess invocation of `python3 scripts/fitness-config.py`
-  - real `fitness-config.jsonc` files written to a temporary directory tree
+  - real `fitness-config.toml` files written to a temporary directory tree
   - real stdout/stderr/exit-code observation
 
 This matches Strategy C (real-services) declared in DISTILL wave-decisions.md.
@@ -14,14 +14,21 @@ This matches Strategy C (real-services) declared in DISTILL wave-decisions.md.
 from __future__ import annotations
 
 import json
+import tomllib
 import os
 import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+
 from typing import Iterable
 
 import pytest
+
+_SCRIPTS = str(Path(__file__).resolve().parents[4] / "scripts")
+if _SCRIPTS not in sys.path:
+    sys.path.insert(0, _SCRIPTS)
+from fitness_config.render import dump_toml as render_toml  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Paths to production code under test
@@ -139,7 +146,7 @@ class RepoTree:
             cfg["security"] = security
         if scoring is not None:
             cfg["scoring"] = scoring
-        return self.write_config_at("fitness-config.jsonc", cfg)
+        return self.write_config_at("fitness-config.toml", cfg)
 
     def write_default_root_config(self) -> Path:
         return self.write_root_config(
@@ -152,7 +159,7 @@ class RepoTree:
     def write_config_at(self, relative_path: str, config: dict) -> Path:
         target = self.path_at(relative_path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(config, indent=2), encoding="utf-8")
+        target.write_text(render_toml(config), encoding="utf-8")
         return target
 
     def write_raw_at(self, relative_path: str, content: str) -> Path:
@@ -181,7 +188,7 @@ class RepoTree:
         return self.path_at(relative_path).exists()
 
     def read_json(self, relative_path: str) -> dict:
-        return json.loads(self.path_at(relative_path).read_text(encoding="utf-8"))
+        return tomllib.loads(self.path_at(relative_path).read_text(encoding="utf-8"))
 
     def read_text(self, relative_path: str) -> str:
         return self.path_at(relative_path).read_text(encoding="utf-8")

@@ -15,11 +15,11 @@
 Feature: The show command displays the resolved config so anyone reading a review can trust which weights applied
 
   Background:
-    Given the repo has a root fitness-config.jsonc with the default weights
+    Given the repo has a root fitness-config.toml with the default weights
 
   @AC-03.3 @AC-04.1 @AC-04.2 @AC-04.3 @AC-04.4
   Scenario: Show output for a target inside an override directory names both files
-    Given a module override at "infrastructure/modules/postgresql/fitness-config.jsonc" sets weights "data=30, reliability=20, performance=6, algorithms=4, accessibility=0, process=1, maintainability=1"
+    Given a module override at "infrastructure/modules/postgresql/fitness-config.toml" sets weights "data=30, reliability=20, performance=6, algorithms=4, accessibility=0, process=1, maintainability=1"
     And the file "infrastructure/modules/postgresql/main.tf" exists
     When Devin previews the resolved config for "infrastructure/modules/postgresql/main.tf"
     Then the preview lists the module override first and the root second in precedence order
@@ -37,15 +37,15 @@ Feature: The show command displays the resolved config so anyone reading a revie
     And the preview shows the effective total of 100 with an OK status
 
   @AC-03.5
-  Scenario: Show output when no fitness-config.jsonc exists anywhere
-    Given the repo has no fitness-config.jsonc at any level
+  Scenario: Show output when no fitness-config.toml exists anywhere
+    Given the repo has no fitness-config.toml at any level
     When Devin previews the resolved config for the current directory
-    Then the preview reports "built-in defaults (no fitness-config.jsonc found)"
+    Then the preview reports "built-in defaults (no fitness-config.toml found)"
     And the preview displays the documented default weights as a table
 
   @AC-03.6
   Scenario: Show output lists all 10 domains in the effective weights line
-    Given a module override at "infrastructure/modules/postgresql/fitness-config.jsonc" sets "data=30"
+    Given a module override at "infrastructure/modules/postgresql/fitness-config.toml" sets "data=30"
     And the file "infrastructure/modules/postgresql/main.tf" exists
     When Devin previews the resolved config for "infrastructure/modules/postgresql/main.tf"
     Then the inline effective-weights line lists all 10 domain names with their effective values
@@ -53,7 +53,7 @@ Feature: The show command displays the resolved config so anyone reading a revie
 
   @AC-04.1 @property
   Scenario: Show output is byte-identical for the same target across two invocations
-    Given a module override at "infrastructure/modules/postgresql/fitness-config.jsonc" sets "data=30"
+    Given a module override at "infrastructure/modules/postgresql/fitness-config.toml" sets "data=30"
     And the file "infrastructure/modules/postgresql/main.tf" exists
     When Devin previews the resolved config for "infrastructure/modules/postgresql/main.tf" twice
     Then both previews produce byte-identical output

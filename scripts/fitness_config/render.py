@@ -10,8 +10,6 @@ from pathlib import Path
 
 from .model import SECTION_DEFAULTS, SUPPORTED_SCHEMA_VERSION, WEIGHTS_SUM_TOLERANCE
 
-# json.dumps(indent=2) spreads a [lo, hi] pair over four lines; canonical bytes keep it inline.
-_INLINE_PAIR = re.compile(r"\[\s+([^\[\]\s,]+),\s+([^\[\]\s,]+)\s+\]")
 
 
 def _format_chain_path(path: Path, base: Path | None) -> str:
@@ -27,10 +25,10 @@ def _format_chain_path(path: Path, base: Path | None) -> str:
 def _source_lines(chain_strs: list[str]) -> list[str]:
     """The `Config:` headline and the numbered config sources, nearest first."""
     if not chain_strs:
-        return ["Config: built-in defaults (no fitness-config.jsonc found)",
+        return ["Config: built-in defaults (no fitness-config.toml found)",
                 "",
                 "  config sources (in precedence order):",
-                "    (no fitness-config.jsonc found — using built-in defaults)"]
+                "    (no fitness-config.toml found — using built-in defaults)"]
     if len(chain_strs) == 1:
         return [f"Config: {chain_strs[0]}",
                 "",
@@ -95,13 +93,49 @@ def render_show_output(
     return "\n".join(lines) + "\n"
 
 
+_BARE_KEY = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def _toml_key(key: str) -> str:
+    return key if _BARE_KEY.fullmatch(key) else json.dumps(key, ensure_ascii=False)
+
+
+def _toml_value(value) -> str:
+    """One TOML value for the scalars and [lo, hi] lists a config holds."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, list):
+        return "[" + ", ".join(_toml_value(item) for item in value) + "]"
+    raise TypeError(f"no TOML form for {value!r}")
+
+
+def dump_toml(data: dict, path: tuple[str, ...] = ()) -> str:
+    """TOML for a config-shaped dict: scalars and lists as keys, each nested dict as
+    a table, in insertion order. Pure; LF; trailing newline."""
+    chunks = []
+    scalars = [f"{_toml_key(k)} = {_toml_value(v)}" for k, v in data.items() if not isinstance(v, dict)]
+    if path:
+        header = "[" + ".".join(_toml_key(part) for part in path) + "]"
+        chunks.append("\n".join([header, *scalars]))
+    elif scalars:
+        chunks.append("\n".join(scalars))
+    for key, value in data.items():
+        if isinstance(value, dict):
+            chunks.append(dump_toml(value, (*path, key)).rstrip("\n"))
+    return "\n\n".join(chunks) + "\n"
+
+
 def render_canonical(config: dict) -> str:
-    """Canonical bytes (data-models section 2): known keys in DEFAULT_* order,
-    2-space indent, inline [lo, hi] pairs, LF, trailing newline."""
+    """Canonical TOML bytes (data-models section 2): version first, then one table per
+    section in DEFAULT_* key order, inline [lo, hi] pairs, LF, trailing newline."""
     ordered = {"version": config["version"], **{
         name: {key: config[name][key] for key in defaults}
         for name, defaults in SECTION_DEFAULTS.items()}}
-    return _INLINE_PAIR.sub(r"[\1, \2]", json.dumps(ordered, indent=2, ensure_ascii=False)) + "\n"
+    return dump_toml(ordered)
 
 
 def proposal_fingerprint(canonical: str) -> str:

@@ -3,7 +3,7 @@ name: review-reliability
 description: Scores production reliability fitness of app code, Compose or IaC stacks, and CI. Use when asked for a reliability review, about observability or monitoring, production or operational readiness, or CI/CD pipeline quality.
 metadata:
   author: "Jeff Bailey (https://jeffbailey.us/resume/)"
-  version: "1.1.3"
+  version: "1.1.4"
 ---
 
 # Reliability Fitness Review
@@ -26,7 +26,7 @@ python3 "${CLAUDE_SKILL_DIR}/../../scripts/fitness-config.py" show --path <targe
 
 `<target>` is the file or directory under review; module overrides above it merge with the root config. Copy the `Config:` and `Effective weights:` lines into the report header as provenance.
 
-The resolver walks up from the target, so a target outside the tree that holds `fitness-config.jsonc` (a copied checkout, a sandbox, a sibling repo) resolves to `Config: built-in defaults (no fitness-config.jsonc found)`. Copy that line as reported; never copy or create a config file to change the answer. If you expected a project config, add one sentence under the provenance lines saying the target is outside its tree. Use `effective.statusThresholds` for the status band; the cross-skill weights are provenance only for this single-domain report.
+The resolver walks up from the target, so a target outside the tree that holds `fitness-config.toml` (a copied checkout, a sandbox, a sibling repo) resolves to `Config: built-in defaults (no fitness-config.toml found)`. Copy that line as reported; never copy or create a config file to change the answer. If you expected a project config, add one sentence under the provenance lines saying the target is outside its tree. Use `effective.statusThresholds` for the status band; the cross-skill weights are provenance only for this single-domain report.
 
 ## Workflow
 

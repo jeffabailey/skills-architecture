@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -57,14 +58,14 @@ def _effective_with(weights: dict) -> dict:
         # 2-entry chain: override + root -> "merged with" phrasing required.
         (
             "two_entry_chain_uses_merged_with_root_phrasing",
-            ["infrastructure/modules/postgresql/fitness-config.jsonc", "fitness-config.jsonc"],
+            ["infrastructure/modules/postgresql/fitness-config.toml", "fitness-config.toml"],
             True,
             False,
         ),
         # 1-entry chain: root only -> NO "merged with" phrasing (AC-03.4).
         (
             "single_entry_chain_omits_merged_phrasing",
-            ["fitness-config.jsonc"],
+            ["fitness-config.toml"],
             False,
             False,
         ),
@@ -95,15 +96,15 @@ def test_render_show_output_renders_chain_shape_variants(
     if expect_merged_phrase:
         assert "merged with root" in text, f"case={case_id}"
         # And the highest-precedence source (override) appears before root.
-        pg_idx = text.index("postgresql/fitness-config.jsonc")
-        root_idx = text.rindex("fitness-config.jsonc")
+        pg_idx = text.index("postgresql/fitness-config.toml")
+        root_idx = text.rindex("fitness-config.toml")
         assert pg_idx < root_idx, f"case={case_id}: override must precede root"
     else:
         assert "merged with" not in text, f"case={case_id}"
 
     if expect_defaults_message:
         assert "built-in defaults" in text, f"case={case_id}"
-        assert "no fitness-config.jsonc found" in text, f"case={case_id}"
+        assert "no fitness-config.toml found" in text, f"case={case_id}"
     else:
         # When configs ARE found, the rendered text must reference them.
         for sub in chain_subpaths:
@@ -118,8 +119,8 @@ def test_render_show_output_renders_chain_shape_variants(
 
 def test_render_show_output_emits_sentinel_json_block_with_chain_and_effective():
     chain = [
-        Path("infrastructure/modules/postgresql/fitness-config.jsonc"),
-        Path("fitness-config.jsonc"),
+        Path("infrastructure/modules/postgresql/fitness-config.toml"),
+        Path("fitness-config.toml"),
     ]
     effective = _effective_with(_FULL_WEIGHTS)
 
@@ -138,7 +139,7 @@ def test_render_show_output_emits_sentinel_json_block_with_chain_and_effective()
     parsed = json.loads(block)
     assert parsed["effective"]["weights"]["data"] == 30
     assert parsed["effective"]["weights"]["reliability"] == 20
-    assert parsed["source_chain"][0].endswith("postgresql/fitness-config.jsonc")
+    assert parsed["source_chain"][0].endswith("postgresql/fitness-config.toml")
 
 
 # ---------------------------------------------------------------------------
@@ -148,7 +149,7 @@ def test_render_show_output_emits_sentinel_json_block_with_chain_and_effective()
 # ---------------------------------------------------------------------------
 
 def test_render_show_output_inline_weights_line_total_all_domains_and_sort_order():
-    chain = [Path("fitness-config.jsonc")]
+    chain = [Path("fitness-config.toml")]
     effective = _effective_with(dict(model.DEFAULT_WEIGHTS))
 
     text = render.render_show_output(
@@ -196,7 +197,7 @@ from hypothesis import strategies as st  # noqa: E402
 
 from .test_validator import complete_configs  # noqa: E402
 
-_EXAMPLE_CONFIG = Path(__file__).resolve().parents[3] / "fitness-config.example.json"
+_EXAMPLE_CONFIG = Path(__file__).resolve().parents[3] / "fitness-config.example.toml"
 
 
 def _reordered(value, rng):
@@ -211,10 +212,10 @@ def _reordered(value, rng):
 @given(complete_configs(), st.randoms(use_true_random=False))
 def test_canonical_rendering_roundtrips_and_ignores_input_key_order(config, rng):
     rendered = render.render_canonical(config)
-    assert json.loads(rendered) == config
+    assert tomllib.loads(rendered) == config
     assert render.render_canonical(_reordered(config, rng)) == rendered
-    assert list(json.loads(rendered)) == ["version", "weights", "statusThresholds", "security", "scoring"]
-    assert rendered.endswith("}\n") and "\r" not in rendered
+    assert list(tomllib.loads(rendered)) == ["version", "weights", "statusThresholds", "security", "scoring"]
+    assert rendered.endswith("]\n") and "\r" not in rendered
     assert render.proposal_fingerprint(rendered) == hashlib.sha256(rendered.encode()).hexdigest()[:12]
 
 
@@ -246,8 +247,8 @@ def _dry_run_observables(proposal_text: str) -> dict:
 @given(complete_configs(), st.randoms(use_true_random=False), st.sampled_from([None, 1, 4, "\t"]))
 def test_semantically_equal_proposals_show_the_same_bytes_and_fingerprint(config, rng, indent):
     canonical = render.render_canonical(config)
-    reformatted = json.dumps(_reordered(json.loads(canonical), rng), indent=indent)
-    before = _dry_run_observables(canonical)
+    reformatted = json.dumps(_reordered(tomllib.loads(canonical), rng), indent=indent)
+    before = _dry_run_observables(json.dumps(config))
     state_delta.assert_state_delta(before, _dry_run_observables(reformatted), _DRY_RUN_UNIVERSE, {})
     assert before["canonical"] == canonical  # render(parse(render(c))) == render(c)
 
@@ -282,10 +283,10 @@ def _review_observables(proposal_text: str, current: bytes | None) -> dict:
             "fingerprint": outcome.fingerprint, "review": outcome.review}
 
 
-@given(complete_configs(), st.randoms(use_true_random=False), st.sampled_from([None, 2, "\t"]))
-def test_a_current_config_equal_to_the_proposal_shows_no_changes(config, rng, indent):
-    text = render.render_canonical(config)
-    current = json.dumps(_reordered(config, rng), indent=indent).encode("utf-8")
+@given(complete_configs(), st.randoms(use_true_random=False))
+def test_a_current_config_equal_to_the_proposal_shows_no_changes(config, rng):
+    text = json.dumps(config)
+    current = render.dump_toml(_reordered(config, rng)).encode("utf-8")
     state_delta.assert_state_delta(
         _review_observables(text, None), _review_observables(text, current), _REVIEW_UNIVERSE, {
             "status": state_delta.Predicate("unchanged", lambda _, now: now == "unchanged"),
@@ -347,9 +348,9 @@ def chain_entries(draw) -> list[tuple[Path, str]]:
     entries = []
     for folder in folders:
         if draw(st.booleans()):
-            entries.append((_SHOW_BASE / folder / "fitness-config.jsonc", f"{folder}/fitness-config.jsonc"))
+            entries.append((_SHOW_BASE / folder / "fitness-config.toml", f"{folder}/fitness-config.toml"))
         else:
-            outside = Path("/elsewhere") / folder / "fitness-config.jsonc"
+            outside = Path("/elsewhere") / folder / "fitness-config.toml"
             entries.append((outside, str(outside)))
     return entries
 

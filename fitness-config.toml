@@ -1,0 +1,30 @@
+# Config version. Only 1 is supported (ADR-003).
+version = 1
+
+# Domain weights for the full review weighted average. Must total 100.
+[weights]
+architecture = 18
+security = 14
+reliability = 6
+testing = 16
+performance = 6
+algorithms = 8
+data = 1
+accessibility = 1
+process = 13
+maintainability = 17
+
+# Score ranges for Healthy, Needs Attention, Critical.
+[statusThresholds]
+healthy = [8, 10]
+needsAttention = [5, 7]
+critical = [1, 4]
+
+# Findings at or above this confidence are reported as security issues.
+[security]
+confidenceThreshold = 7
+
+# Good and bad score ranges used in the review text.
+[scoring]
+goodRange = [8, 10]
+badRange = [1, 3]

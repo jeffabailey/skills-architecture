@@ -7,7 +7,7 @@
 
 ## Context
 
-"Changed from the baseline" decides which values need a reason (FR-5) and what the default column shows. Two copies of the defaults exist: `DEFAULT_*` in the resolver and `fitness-config.example.json`, identical today (HIGH risk in the shared-artifacts registry). In a subfolder, the meaningful baseline is what already applies there. The user accepted DQ-3's lean: built-in defaults at the repo root, the parent's merged config in a subfolder.
+"Changed from the baseline" decides which values need a reason (FR-5) and what the default column shows. Two copies of the defaults exist: `DEFAULT_*` in the resolver and `fitness-config.example.toml`, identical today (HIGH risk in the shared-artifacts registry). In a subfolder, the meaningful baseline is what already applies there. The user accepted DQ-3's lean: built-in defaults at the repo root, the parent's merged config in a subfolder.
 
 `build_seed_config` already computes exactly this, but the only way to reach it is `init --path`, which writes. The resolver stops walking at `cwd`. `cmd_init_path` starts from the target's parent, so when target == cwd the walk passes above cwd and can read unrelated ancestor configs (latent defect).
 
@@ -16,7 +16,7 @@
 1. The **anchor** is `git -C <target> rev-parse --show-toplevel`, or the target itself when git is absent or the target is not in a repo. The skill runs every resolver call with cwd = anchor.
 2. The **baseline** is `init --path <target> --dry-run`, which prints `build_seed_config` of the chain strictly between the anchor and the target's parent, plus `Baseline-Source`. Target == anchor gives an empty chain and the built-in defaults. The walk never goes above the anchor (this fixes the latent defect for the existing `init --path` too).
 3. The skill never hardcodes default weights and never reads the example file for the baseline, except in degraded mode (resolver unreachable), where the output is labeled `example file (degraded)`.
-4. A parity test asserts that the canonical rendering of `DEFAULT_*` is byte-identical to `fitness-config.example.json`.
+4. A parity test asserts that the canonical rendering of `DEFAULT_*` is byte-identical to `fitness-config.example.toml`.
 
 ## Alternatives Considered
 

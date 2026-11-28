@@ -36,25 +36,25 @@ scenarios(
 # calls scenarios() for a given feature file).
 # ---------------------------------------------------------------------------
 
-@given("the repo has a root fitness-config.jsonc with the default weights")
+@given("the repo has a root fitness-config.toml with the default weights")
 def m4_background_root_default(repo: RepoTree):
     repo.write_default_root_config()
 
 
-@given("the repo has a valid root fitness-config.jsonc")
+@given("the repo has a valid root fitness-config.toml")
 def m4_legacy_valid_root(repo: RepoTree):
     """Background for AC-05.5 legacy single-file mode."""
     repo.write_default_root_config()
 
 
 @given(parsers.parse(
-    'Devin invokes resolution from a path {depth:d} levels deep with no fitness-config.jsonc on the way up'
+    'Devin invokes resolution from a path {depth:d} levels deep with no fitness-config.toml on the way up'
 ))
 def m4_deep_path_no_config(repo: RepoTree, depth: int, context: dict):
     """Build a pathological deep tree with no anchor config along the way.
 
     The 64-level depth cap fires when walk-up traverses more than 64 dirs.
-    A 100-deep tree with no fitness-config.jsonc forces the cap signal.
+    A 100-deep tree with no fitness-config.toml forces the cap signal.
     """
     parts = [f"d{i}" for i in range(depth)]
     rel = "/".join(parts)
@@ -75,7 +75,7 @@ def m4_preview_deep_one(repo: RepoTree, context: dict):
     'a module override at "{path}" produces an effective weight total of {total:d} after merge'
 ))
 def override_with_effective_total(repo: RepoTree, path: str, total: int):
-    if not repo.exists("fitness-config.jsonc"):
+    if not repo.exists("fitness-config.toml"):
         repo.write_default_root_config()
     if total == 100:
         # Partial override that nets back to 100 with root contributions.
@@ -124,9 +124,9 @@ def malformed_override(repo: RepoTree, path: str):
     repo.write_raw_at(path, '{"version": 1, "weights": {data: 30,,, }')
 
 
-@given("the root fitness-config.jsonc contains malformed JSON")
+@given("the root fitness-config.toml contains malformed JSON")
 def malformed_root(repo: RepoTree):
-    repo.write_raw_at("fitness-config.jsonc", '{"version": 1, broken}')
+    repo.write_raw_at("fitness-config.toml", '{"version": 1, broken}')
 
 
 @given(parsers.parse(
@@ -143,21 +143,21 @@ def path_absent(repo: RepoTree, path: str):
 
 # --- init helper Givens ---
 
-@given("the repo has a valid root fitness-config.jsonc with the default weights")
+@given("the repo has a valid root fitness-config.toml with the default weights")
 def m6_root_config_valid_default(repo: RepoTree):
     repo.write_default_root_config()
 
 
-@given("the repo has no root fitness-config.jsonc")
+@given("the repo has no root fitness-config.toml")
 def m6_no_root_config(repo: RepoTree):
-    if repo.exists("fitness-config.jsonc"):
-        repo.path_at("fitness-config.jsonc").unlink()
-    assert not repo.exists("fitness-config.jsonc")
+    if repo.exists("fitness-config.toml"):
+        repo.path_at("fitness-config.toml").unlink()
+    assert not repo.exists("fitness-config.toml")
 
 
-@given(parsers.parse('no fitness-config.jsonc exists at "{path}"'))
+@given(parsers.parse('no fitness-config.toml exists at "{path}"'))
 def no_override_yet(repo: RepoTree, path: str):
-    candidate = repo.path_at(path) / "fitness-config.jsonc"
+    candidate = repo.path_at(path) / "fitness-config.toml"
     if candidate.exists():
         candidate.unlink()
 
@@ -236,16 +236,16 @@ def then_validate_succeeded(context: dict):
 @then("the error names the module override file")
 def then_names_override(context: dict):
     text = context["validate"].combined_output
-    assert "postgresql/fitness-config.jsonc" in text or "modules/" in text, \
+    assert "postgresql/fitness-config.toml" in text or "modules/" in text, \
         f"override file not named in error:\n{text}"
 
 
 @then("the error names the root config file")
 def then_names_root(context: dict):
     text = context["validate"].combined_output
-    # Root file is named "fitness-config.jsonc" in the repo root.
+    # Root file is named "fitness-config.toml" in the repo root.
     # We look for the bare filename in a context that distinguishes it from the override.
-    assert "fitness-config.jsonc" in text
+    assert "fitness-config.toml" in text
 
 
 @then(parsers.parse(
@@ -299,14 +299,14 @@ def then_root_valid(context: dict):
 @then("the output names the root config as valid")
 def then_root_named_valid(context: dict):
     text = context["validate"].stdout
-    assert "fitness-config.jsonc" in text
+    assert "fitness-config.toml" in text
     assert "Valid" in text or "valid" in text.lower()
 
 
 @then("the error names the root config and the invalid sum")
 def then_root_invalid_named(context: dict):
     text = context["validate"].combined_output
-    assert "fitness-config.jsonc" in text
+    assert "fitness-config.toml" in text
     assert "sum" in text.lower() or "weights" in text.lower()
 
 
@@ -316,7 +316,7 @@ def then_root_invalid_named(context: dict):
 def then_version_mismatch_files(context: dict):
     text = context["validate"].combined_output
     assert "version" in text.lower()
-    assert "fitness-config.jsonc" in text
+    assert "fitness-config.toml" in text
 
 
 @then("the error states the supported schema version is 1")
@@ -343,14 +343,14 @@ def then_upgrade_hint(context: dict):
 @then("the error names the override file as the source of the JSON parse failure")
 def then_override_json_error(context: dict):
     text = context["validate"].combined_output
-    assert "postgresql/fitness-config.jsonc" in text or "modules/" in text
+    assert "postgresql/fitness-config.toml" in text or "modules/" in text
     assert "json" in text.lower() or "parse" in text.lower() or "invalid" in text.lower()
 
 
 @then("the error names the root config as the source of the JSON parse failure")
 def then_root_json_error(context: dict):
     text = context["validate"].combined_output
-    assert "fitness-config.jsonc" in text
+    assert "fitness-config.toml" in text
     assert "json" in text.lower() or "parse" in text.lower() or "invalid" in text.lower()
 
 
@@ -393,15 +393,15 @@ def then_no_review_initiated(context: dict):
 # Init helper outcomes
 # ---------------------------------------------------------------------------
 
-@then(parsers.parse('a new fitness-config.jsonc appears at "{path}"'))
+@then(parsers.parse('a new fitness-config.toml appears at "{path}"'))
 def then_init_created(repo: RepoTree, path: str):
     assert repo.exists(path)
 
 
 @then("the new file declares all 10 domain weights matching the root values")
 def then_init_seeded_from_root(repo: RepoTree):
-    new = repo.read_json("infrastructure/modules/redis/fitness-config.jsonc")
-    root = repo.read_json("fitness-config.jsonc")
+    new = repo.read_json("infrastructure/modules/redis/fitness-config.toml")
+    root = repo.read_json("fitness-config.toml")
     assert set(new["weights"].keys()) == set(DEFAULT_WEIGHTS.keys())
     for k, v in root["weights"].items():
         assert new["weights"][k] == v
@@ -409,7 +409,7 @@ def then_init_seeded_from_root(repo: RepoTree):
 
 @then("the new file declares the documented default weights")
 def then_init_seeded_with_defaults(repo: RepoTree):
-    new = repo.read_json("infrastructure/modules/redis/fitness-config.jsonc")
+    new = repo.read_json("infrastructure/modules/redis/fitness-config.toml")
     for k, v in DEFAULT_WEIGHTS.items():
         assert new["weights"][k] == v
 
@@ -435,12 +435,12 @@ def then_init_failed(context: dict):
 @then("the error names the existing file")
 def then_init_names_existing(repo: RepoTree, context: dict):
     text = context["init"].combined_output
-    assert "postgresql/fitness-config.jsonc" in text or "fitness-config.jsonc" in text
+    assert "postgresql/fitness-config.toml" in text or "fitness-config.toml" in text
 
 
 @then("the existing file content is unchanged")
 def then_init_no_overwrite(repo: RepoTree, context: dict):
-    current = repo.read_text("infrastructure/modules/postgresql/fitness-config.jsonc")
+    current = repo.read_text("infrastructure/modules/postgresql/fitness-config.toml")
     assert current == context["preexisting_content"]
 
 
@@ -455,13 +455,13 @@ def then_no_partial_file(repo: RepoTree, context: dict):
     locked = context["locked_dir"]
     # Restore writability for cleanup.
     locked.chmod(0o755)
-    candidate = locked / "fitness-config.jsonc"
+    candidate = locked / "fitness-config.toml"
     assert not candidate.exists()
 
 
-@then(parsers.parse('a root fitness-config.jsonc is created with the documented default weights'))
+@then(parsers.parse('a root fitness-config.toml is created with the documented default weights'))
 def then_root_created_default(repo: RepoTree):
-    assert repo.exists("fitness-config.jsonc")
-    cfg = repo.read_json("fitness-config.jsonc")
+    assert repo.exists("fitness-config.toml")
+    cfg = repo.read_json("fitness-config.toml")
     for k, v in DEFAULT_WEIGHTS.items():
         assert cfg["weights"][k] == v

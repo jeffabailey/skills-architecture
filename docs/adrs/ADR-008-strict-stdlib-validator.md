@@ -25,5 +25,5 @@ FR-4 and BR-5 require every written config to pass both `fitness-config.schema.j
 ## Consequences
 
 - Positive: one stdlib gate that matches the schema, provably through the parity test; existing CLI users gain protection against typos such as `"securty": 14`.
-- Negative: **behavior change** to `validate <file>`. Files the schema already rejected (unknown weight names, out-of-range values, version ≠ 1) now fail. This is acceptable because those files were already invalid per the published schema. CI's `validate fitness-config.example.json` and `init /tmp/...` steps must still pass.
+- Negative: **behavior change** to `validate <file>`. Files the schema already rejected (unknown weight names, out-of-range values, version ≠ 1) now fail. This is acceptable because those files were already invalid per the published schema. CI's `validate fitness-config.example.toml` and `init /tmp/...` steps must still pass.
 - Negative: rules live twice (schema JSON and Python). The parity test is the mitigation.

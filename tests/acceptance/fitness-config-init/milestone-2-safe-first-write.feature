@@ -208,7 +208,7 @@ Feature: Only a valid config that Priya reviewed is ever saved
 
   @AC-03.1 @error
   Scenario: Validating a folder in place of the config file names the problem without crashing
-    Given Priya's project "ledgerd" has a folder named "fitness-config.jsonc"
+    Given Priya's project "ledgerd" has a folder named "fitness-config.toml"
     When Priya validates the fitness config file in "ledgerd"
     Then the validation fails
     And the validation names "could not be read"
@@ -218,16 +218,16 @@ Feature: Only a valid config that Priya reviewed is ever saved
 
   @AC-03.3 @error
   Scenario: A folder where the config belongs is reported, not treated as a missing config
-    Given Priya's project "ledgerd" has a folder named "fitness-config.jsonc"
+    Given Priya's project "ledgerd" has a folder named "fitness-config.toml"
     When Priya checks the database-service proposal for "ledgerd"
-    Then the check is refused because "fitness-config.jsonc" in "ledgerd" is not a regular file
+    Then the check is refused because "fitness-config.toml" in "ledgerd" is not a regular file
     And nothing has been saved in "ledgerd"
 
   @AC-03.3 @error
   Scenario: A config is never saved over a folder of the same name
-    Given Priya's project "ledgerd" has a folder named "fitness-config.jsonc"
+    Given Priya's project "ledgerd" has a folder named "fitness-config.toml"
     When Priya saves the database-service proposal with its fingerprint for "ledgerd"
-    Then the save is refused because "fitness-config.jsonc" in "ledgerd" is not a regular file
+    Then the save is refused because "fitness-config.toml" in "ledgerd" is not a regular file
     And nothing has been saved in "ledgerd"
 
   @error

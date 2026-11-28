@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Manage fitness-review config: validate, init, show, audit.
 
-Place fitness-config.jsonc in your project root to customize thresholds and
+Place fitness-config.toml in your project root to customize thresholds and
 weights. Skills read it at runtime. No need to edit SKILL.md files.
 
 Usage:
-    python3 fitness-config.py validate [path]    # Validate JSON (default: fitness-config.jsonc)
+    python3 fitness-config.py validate [path]    # Validate TOML (default: fitness-config.toml)
     python3 fitness-config.py init [path]        # Create default config
     python3 fitness-config.py show [path]        # Print effective config (merged with defaults)
     python3 fitness-config.py show --path TARGET # Resolve walk-up chain from TARGET, deep-merge, render
