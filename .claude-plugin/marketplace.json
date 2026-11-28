@@ -1,0 +1,15 @@
+{
+  "name": "skills-architecture",
+  "description": "Project fitness review skills and the fitness-config resolver.",
+  "owner": {
+    "name": "Jeff Bailey",
+    "url": "https://jeffbailey.us"
+  },
+  "plugins": [
+    {
+      "name": "skills-architecture",
+      "source": "./",
+      "description": "Architecture, security, reliability, testing, performance, algorithms, data, accessibility, process and maintainability reviews, the full weighted review, and fitness-config setup."
+    }
+  ]
+}

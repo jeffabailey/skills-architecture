@@ -4,6 +4,15 @@ Project fitness review skills, with the `fitness-config.toml` resolver they read
 
 Author: [Jeff Bailey](https://jeffbailey.us/resume/)
 
+## Install
+
+As a Claude Code plugin:
+
+```bash
+claude plugin marketplace add jeffabailey/skills-architecture
+claude plugin install skills-architecture@skills-architecture
+```
+
 ## Skills
 
 | Skill | Scores |
