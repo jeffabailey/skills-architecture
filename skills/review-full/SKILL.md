@@ -1,0 +1,170 @@
+---
+name: review-full
+description: Runs the ten domain fitness reviews in parallel and combines them into one weighted report. Use when asked for a full, comprehensive, or pre-ship review, a project fitness check, or to review everything or the current changes before shipping.
+metadata:
+  author: "Jeff Bailey (https://jeffbailey.us/resume/)"
+  version: "1.1.4"
+---
+
+# Full Project Fitness Review
+
+Run the ten domain review skills in parallel and combine their results into one weighted fitness report. Do not score code yourself: decide scope, read weights from the resolver, aggregate, and show the arithmetic so the overall can be checked by hand.
+
+## Configuration
+
+Always read effective weights and thresholds through the resolver CLI.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/../../scripts/fitness-config.py" show --path <target>
+```
+
+`${CLAUDE_SKILL_DIR}` is this skill's directory; the resolver ships two levels up in the plugin's `scripts/`. If your agent does not expand the variable, substitute the directory containing this `SKILL.md`.
+
+`<target>` follows the scope chosen in Step 1:
+- **User-given path:** that file or directory.
+- **Pending changes:** each changed file. Override files are often gitignored, so a module override can govern a changed file without appearing in `git status`; only per-file resolution catches it. Group the files by the `Config:` line they resolve to.
+- **Whole project:** the repository root (per ADR-005, only the root config applies at root scope).
+
+Before using any output, run the same command with `validate` in place of `show` for every target. `show` exits 0 even when merged weights do not sum to 100 (its table prints `total ... ERROR`); `validate` exits 1. If validation fails, stop and show the user the error instead of scoring against a broken config.
+
+From each `show` output keep:
+- The `Config:` line (which config files were applied; `built-in defaults` means none was found).
+- The `Effective weights:` line (all 10 domains).
+- The JSON block between `<!-- BEGIN_EFFECTIVE_CONFIG_JSON -->` and `<!-- END_EFFECTIVE_CONFIG_JSON -->`, which carries the weights and `statusThresholds`.
+
+Save each `show` output to a temp file; `scripts/overall.py` reads it.
+
+## Workflow
+
+### Step 1: Identify Review Scope
+
+Pick the first that applies. An explicit request beats inferred state:
+1. The user named files, directories, or a module: review those.
+2. There are uncommitted changes (`git status --porcelain`, covering staged, unstaged, and untracked files): review the changed files.
+3. Otherwise: review the whole repository.
+
+Record the scope for the `**Scope:**` line exactly (for example, `Pending changes: scripts/fitness_config/render.py` or `Directory: scripts/fitness_config`). Other skills read that line to tell a diff review from a folder review.
+
+### Step 2: Resolve and Validate Config
+
+Resolve and validate per Configuration.
+
+Then run the scope inventory once, on the scope's directory (the repository root for pending changes):
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/../../scripts/review-context.py" <target> --inventory
+```
+
+Step 3 and every domain agent use it as printed.
+
+### Step 3: Decide Which Domains Apply
+
+Mark a domain N/A, with a reason, instead of launching it when:
+- **Accessibility:** no frontend files in scope (HTML, CSS, JSX, TSX, Vue, Svelte; the inventory's `frontend files` row). Reason: `Skipped - no frontend code detected`.
+- **Data:** no database code in scope (SQL, migrations, ORM models, database config; the inventory's `data signals` and `migrations/schemas` rows). Reason: `Skipped - no database code detected`.
+- **Weight 0:** the effective weight is 0 in every config group. Reason: `Skipped - weight 0 in config`.
+- **Process, for a pending-changes scope:** the diff touches no docs, CI, dependency manifests, or contributor files. Process judges the repository, not a diff, so scoring it would dilute the real findings. Reason: `Skipped - diff touches no process files`.
+
+Detect within the scope, not the whole repository, so a diff review is not padded by unrelated code.
+
+### Step 4: Launch the Applicable Reviews in Parallel
+
+Use your host's subagent tool (`Agent` in Claude Code, `Task` in older hosts) to launch one agent per applicable domain. Put in each prompt the same scope (paths or changed-file list), the inventory output (it starts with `## Scope Inventory`), and the saved `show` output for that scope under a `## Resolved Config` heading. Say that both are final, so the agent runs neither script again:
+
+1. **Architecture** (`/jbb-skills:review-architecture`)
+2. **Security** (`/jbb-skills:review-security`)
+3. **Reliability** (`/jbb-skills:review-reliability`)
+4. **Testing** (`/jbb-skills:review-testing`)
+5. **Performance** (`/jbb-skills:review-performance`)
+6. **Algorithms** (`/jbb-skills:review-algorithms`)
+7. **Data** (`/jbb-skills:review-data`)
+8. **Accessibility** (`/jbb-skills:review-accessibility`)
+9. **Process** (`/jbb-skills:review-process`)
+10. **Maintainability** (`/jbb-skills:review-maintainability`)
+
+Each domain skill also writes its own report: `docs/<domain>-review.md` for a whole-repo review, or `docs/<domain>-review-<scope-slug>.md` for a scoped one. Ask each agent to return its report path, overall score (X.X), dimension scores, findings with severity and file:line, and whether it found any CRITICAL.
+
+While the agents run, stay quiet. Say once which domains are running, then post nothing as each one finishes ("Security is in", "Still waiting on…"); the next message is the combined result. Break silence only for a failed agent or one still running long after the rest.
+
+### Step 5: Collect Domain Results
+
+For each domain, take the overall the domain skill reported (mean of its scored dimensions, capped at 4.0 when it has a CRITICAL). Keep one decimal; do not round to an integer. A domain becomes N/A when:
+- Step 3 skipped it.
+- Its review marked every dimension N/A. Reason: `N/A - no dimensions applied`.
+- Its agent failed or returned no score. Reason: `Failed - <what happened>`. Say so in the report; never invent a score for it.
+
+### Step 6: Compute the Overall Score
+
+Compute with the bundled helper, not in your head:
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/overall.py" --resolver <saved-show-output> [--resolver <second-group>] \
+  --scores "architecture=7.4,security=8.0,data=N/A,..." [--critical]
+```
+
+What it does, so you can check it:
+- **Overall** = Σ(weight × score) / Σ(weight) over scored domains with weight > 0. Dividing by the scored weights is the same as redistributing N/A weight proportionally.
+- **CRITICAL cap:** pass `--critical` when any domain reported a CRITICAL finding; the overall is capped at 4.0, matching the domain skills.
+- **Status:** a score at or above `statusThresholds.healthy[0]` is Healthy; at or above `needsAttention[0]` is Needs Attention; anything lower is Critical. Only the lower bounds count, so 7.5 is Needs Attention, not a gap. Defaults when absent: 8 / 5.
+- **Several config groups:** domain scores are shared, the weights differ. The helper prints one overall per group; the headline overall is the lowest, because the weakest module gates the ship decision.
+
+Copy its `Arithmetic:` line(s) into the report.
+
+### Step 7: Self-Check, Then Write the Report
+
+Before writing, confirm:
+- Every cited file:line exists and says what the finding claims.
+- The overall and statuses match the helper output.
+- The `Config:` and `Effective weights:` lines are copied verbatim from the resolver.
+- No secret values appear; refer to secrets by file:line only.
+
+Write `docs/fitness-report.md` at the root of the repository that contains the target, unless the user gives a path. `review-apply` and `fitness-config-init` read this fixed path. Use this structure:
+
+```markdown
+# Project Fitness Report
+
+**Target:** <path(s) or scope reviewed>
+Config: <copied from resolver output; one line per config group>
+Effective weights: <copied from resolver output; one line per config group>
+**Date:** YYYY-MM-DD
+**Scope:** <Directory: ... | Pending changes: file, file | Whole repository>
+
+## Overall Score: X.X / 10 (<status>)
+
+Arithmetic: (<w>*<score> + ...) / <scored weight> = X.XX<, capped at 4.0 for a CRITICAL finding>
+Averaged: <domains included>. N/A: <domains excluded>.
+
+| Domain | Score | Status |
+|--------|-------|--------|
+| Architecture | X.X/10 | Healthy / Needs Attention / Critical |
+| Data | N/A | Skipped - no database code detected |
+...all 10 domains...
+
+## Top 10 Action Items (Priority Order)
+
+1. [CRITICAL] description - path:line
+2. [HIGH] description - path:line
+
+## Domain Details
+
+### Architecture
+Score X.X/10. Report: docs/architecture-review[-<scope-slug>].md
+<dimension scores and key findings with file:line>
+
+### Data
+Skipped - no database code detected
+
+...one section per domain, all 10...
+
+## References
+
+Based on guidance from [Fundamentals](https://jeffbailey.us/categories/fundamentals/). Each domain skill scores from its own `references/rubric.md`.
+```
+
+If the user asked a specific question ("is this safe to ship?"), add a `## Direct Answer` section right after the overall score. List up to 10 action items; fewer is fine when fewer findings clear confidence 7.
+
+## Action Item Prioritization
+
+Rank by the severity each domain reported first, then by domain weight, then by how easy the fix is.
+
+Merge duplicates: when two domains flag the same file:line, list it once and name both domains.

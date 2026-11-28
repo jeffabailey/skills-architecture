@@ -1,0 +1,130 @@
+---
+name: review-data
+description: Scores data fitness (schema design, migration safety, data integrity, query correctness, data modeling, pipelines). Use when asked to review a schema, data model, or pipeline, check migrations or query correctness, or audit data integrity. For query speed, use review-performance.
+metadata:
+  author: "Jeff Bailey (https://jeffbailey.us/resume/)"
+  version: "1.1.3"
+---
+
+# Data Fitness Review
+
+Analyze the codebase (or specified files/modules) for data fitness, using evidence from the code, schema definitions, migration files, and configuration.
+
+## Domain Knowledge
+
+- `references/rubric.md` is the scoring source: severity definitions, score anchors per dimension, the N/A rule, scope boundaries, and the overall-score formula.
+- `references/checklist.md` lists what to inspect in each dimension during step 4.
+- `references/wisdom.md` is optional background, auto-generated from the three articles in the report's Reference line. When you need depth on one topic (normalization, CDC, data quality dimensions), grep it for that heading and read only that section.
+
+## Configuration
+
+Use the prompt's `## Resolved Config` block when present; otherwise run the resolver below and use its output as the only source of config.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/../../scripts/fitness-config.py" show --path <target>
+```
+
+`${CLAUDE_SKILL_DIR}` is this skill's directory; the resolver ships two levels up in the plugin's `scripts/`. If your agent does not expand the variable, substitute the directory containing this `SKILL.md`.
+
+`<target>` is the file or directory under review; module overrides above it merge with the root config. Copy the `Config:` and `Effective weights:` lines into the report header. `statusThresholds` from the JSON block (between `<!-- BEGIN_EFFECTIVE_CONFIG_JSON -->` and `<!-- END_EFFECTIVE_CONFIG_JSON -->`) sets the status band.
+
+## Workflow
+
+1. **Load the rubric** — Read `references/rubric.md`, then the Contents block at the top of `references/checklist.md`; read a checklist section when its step needs it. Resolve the config (see Configuration).
+
+2. **Map data boundaries** — Start from the `migrations/schemas` and `data signals` rows of the `## Scope Inventory` in the prompt (with none, run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/review-context.py" <target> --inventory`); build and vendor directories are already left out. Grep for ORM models, SQL and query-builder calls, database configuration, and pipeline code (ETL, import/export, batch jobs, stream consumers), skipping test fixtures unless the user asks for them. For files over ~500 lines, grep for the data-access patterns (`query`, `execute`, `BEGIN`, `FOR UPDATE`, `ON CONFLICT`, `JOIN`) and read only the surrounding ranges. Look for documented data policies (ADRs, `docs/`, migration READMEs): a documented, followed policy (for example an ADR choosing forward-only migrations) meets the matching checklist intent, so it is credited, not a finding.
+
+3. **Decide applicability** — For each of the six dimensions, decide whether anything in scope can be evaluated, using the N/A rule in `rubric.md`. If nothing data-related exists, skip to step 5 and write the short "no data layer" report described under Output Format.
+
+4. **Walk the checklist** — For each applicable dimension, walk its `checklist.md` section; use `rubric.md` for severity and score. Route out-of-scope findings per rubric.md "Scope boundaries" to one line under Out of scope.
+
+5. **Score and write** — Score each applicable dimension against the `rubric.md` anchors, compute the overall per `rubric.md`, write the report, then run the check under Output Format.
+
+## Confidence and Severity
+
+Report only findings with confidence >= 7/10: patterns the code shows at a cited line, reachable in normal execution.
+
+`references/rubric.md` defines the severity levels (CRITICAL, HIGH, MEDIUM, LOW) with data examples.
+
+## Scoring Dimensions (1-10 each)
+
+1. **Schema Design** — Column types, constraints, normalization level, foreign keys, naming conventions, constraint-backing indexes
+2. **Migration Safety** — Rollback path or documented forward-only policy, zero-downtime patterns, expand-contract renames, lock-safe DDL, data preservation
+3. **Data Integrity** — Foreign keys, unique constraints, CHECK constraints, NOT NULL enforcement, transaction boundaries, isolation levels
+4. **Query Correctness** — JOIN type semantics, GROUP BY completeness, parameterized queries, transaction scoping, type coercion avoidance
+5. **Data Modeling** — Temporal columns, soft-delete consistency, audit trails, versioning, polymorphic associations, JSON column appropriateness
+6. **Pipeline Quality** — Idempotent loads, error handling, monitoring, incremental vs full loads, schema evolution, data quality gates
+
+## Output Format
+
+Write the report to `docs/data-review.md` at the root of the target's repository, unless the user gives a path. For a review scoped to a subdirectory or file set, write `docs/data-review-<scope-slug>.md` (e.g. `docs/data-review-crates-foundry-store.md`) so a scoped run keeps the whole-repo report.
+
+After writing, run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/check-report.py" <report>` and fix each `FAIL` (path, line, confidence, overall) until it exits 0. Then check:
+- Each citation row it prints says what the finding claims.
+- Every finding belongs to this skill (not speed, not non-data correctness).
+- No secret values (connection strings, passwords) are reproduced; refer to them by file:line only.
+
+```markdown
+# Data Fitness Review
+
+**Target:** <path(s) or scope reviewed>
+Config: <copied from resolver output>
+Effective weights: <copied from resolver output>
+
+## Direct Answer
+
+(Only when the user asked a specific question, e.g. "are the migrations safe?". Two to five sentences answering it, citing the key findings.)
+
+## Summary
+
+Overall fitness score: X.X / 10 (mean of <list scored dimensions>; <cap note if any>) — <status band>
+
+| Dimension | Score | Key Finding |
+|-----------|-------|-------------|
+| Schema Design | X/10 | ... |
+| Migration Safety | X/10 | ... |
+| Data Integrity | X/10 | ... |
+| Query Correctness | X/10 | ... |
+| Data Modeling | X/10 | ... |
+| Pipeline Quality | N/A — no ETL/batch/stream code in scope | — |
+
+Documented policies credited: <e.g. forward-only migrations, docs/adr/0007.md> (omit if none)
+
+## Detailed Findings
+
+### Finding 1: [Title]
+- **Severity:** CRITICAL / HIGH / MEDIUM / LOW
+- **Confidence:** X/10
+- **Dimension:** [which scoring dimension]
+- **Location:** file:line
+- **Description:** What the issue is and why it matters.
+- **Evidence:** The specific code pattern found.
+- **Impact:** What could go wrong with data integrity or quality.
+- **Remediation:** Concrete fix with code example or specific steps.
+
+(repeat for each finding, ordered by severity)
+
+### Schema Design (X/10)
+- Evidence: file:line references
+- Issues found
+- Recommendations
+
+(repeat for each scored dimension; one line per N/A dimension)
+
+## Out of scope
+
+(Optional. One line each: finding, file:line, route to review-performance / review-algorithms / review-security.)
+
+## Top Action Items (up to 5, by impact)
+
+1. [CRITICAL/HIGH/MEDIUM] Description -- file:line
+2. ...
+
+## Reference
+
+Based on [Fundamentals of Databases](https://jeffbailey.us/blog/2025/09/24/fundamentals-of-databases/), [Fundamentals of Data Engineering](https://jeffbailey.us/blog/2025/11/22/fundamentals-of-data-engineering/), [Fundamentals of Graph Databases](https://jeffbailey.us/blog/2026/02/14/fundamentals-of-graph-databases/), and guidance from https://jeffbailey.us/categories/fundamentals/
+```
+
+### No data layer
+
+When step 3 finds no schema, migrations, queries, or pipelines, write a short report instead: the H1 and provenance lines, a sentence stating that no database schema, migrations, SQL/ORM queries, or data pipelines were found and where you looked (e.g. `grep -ri "CREATE TABLE|SELECT |migrat|sqlx|ORM" (none)`), the summary table with every dimension `N/A`, `Overall fitness score: N/A (no scored dimensions)`, and any out-of-scope notes. It needs no action items.
