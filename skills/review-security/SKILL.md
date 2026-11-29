@@ -3,7 +3,7 @@ name: review-security
 description: Scores security fitness of code, CI/CD workflows, and containers. Use when asked for a security review or audit, about vulnerabilities or security issues, or to audit GitHub Actions workflows or a Dockerfile.
 metadata:
   author: "Jeff Bailey (https://jeffbailey.us/resume/)"
-  version: "1.1.3"
+  version: "1.1.4"
 ---
 
 # Security Fitness Review
@@ -34,7 +34,7 @@ Read `effective.security.confidenceThreshold` from the JSON block delimited by `
 
 3. **Decide applicability** — For each of the six dimensions, decide whether anything in scope can be evaluated. Mark the rest `N/A — <reason>` per rubric.md. A workflows-only target usually scores Input Validation, Auth/Authz (token scope), Dependency Security (action pinning), and Cryptography only if secrets are handled.
 
-4. **Collect CI, container, and scanner facts** — Run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/ci-facts.py" <target>` once. It prints counts and `file:line` rows for workflows, Dockerfiles, and Compose files, then the hits of each installed scanner (gitleaks with `--redact`, zizmor or actionlint, osv-scanner or pip-audit, npm audit). The rows are evidence, not a verdict: open the cited line before a row becomes a finding. Name the scanners that ran in the report; for a kind listed under `not installed`, review manually and label CVE claims "unverified (no scanner available)".
+4. **Collect CI, container, and scanner facts** — Run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/ci-facts.py" <target>` and `python3 "${CLAUDE_SKILL_DIR}/../../scripts/ci-scanners.py" <target>` once each. The first prints counts and `file:line` rows for workflows, Dockerfiles, and Compose files; the second prints the hits of each installed scanner (gitleaks with `--redact`, zizmor or actionlint, osv-scanner or pip-audit, npm audit). The rows are evidence, not a verdict: open the cited line before a row becomes a finding. Name the scanners that ran in the report; for a kind listed under `not installed`, review manually and label CVE claims "unverified (no scanner available)".
 
 5. **Analyze input handling** — Trace user-supplied data from each entry point to SQL, shell, HTML, file paths, deserializers, and outbound URLs (checklist section 1). Flag only input that is attacker-controlled and reaches the sink unvalidated; code that already validates (length/type checks, allowlists) is not a vulnerability.
 

@@ -3,7 +3,7 @@ name: review-reliability
 description: Scores production reliability fitness of app code, Compose or IaC stacks, and CI. Use when asked for a reliability review, about observability or monitoring, production or operational readiness, or CI/CD pipeline quality.
 metadata:
   author: "Jeff Bailey (https://jeffbailey.us/resume/)"
-  version: "1.1.4"
+  version: "1.1.5"
 ---
 
 # Reliability Fitness Review
@@ -38,7 +38,7 @@ The resolver walks up from the target, so a target outside the tree that holds `
 
 4. **Map failure boundaries** -- App code: HTTP clients, gRPC stubs, DB/cache/queue connectors, external APIs. Compose/IaC: services, their images, volumes, ports, and `depends_on` edges. CI: jobs, the actions and images they use, and network calls in scripts. Reliability patterns must exist at these boundaries.
 
-5. **Check each applicable dimension** -- Work through the checklist section for each applicable dimension (the Contents block names them). Run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/ci-facts.py" <target> --no-scanners`. Its `file:line` rows settle job `timeout-minutes` (default 360), pinning, `concurrency`, `USER`, and Compose healthcheck, restart, and limits. Trust them; judge which gaps matter.
+5. **Check each applicable dimension** -- Work through the checklist section for each applicable dimension (the Contents block names them). Run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/ci-facts.py" <target>`. Its `file:line` rows settle job `timeout-minutes` (default 360), pinning, `concurrency`, `USER`, and Compose healthcheck, restart, and limits. Trust them; judge which gaps matter.
 
 6. **Score** each applicable dimension against the rubric.md anchors with file:line evidence. Compute the overall as rubric.md defines it.
 
