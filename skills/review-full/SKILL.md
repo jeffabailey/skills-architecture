@@ -3,7 +3,7 @@ name: review-full
 description: Runs the ten domain fitness reviews in parallel and combines them into one weighted report. Use when asked for a full, comprehensive, or pre-ship review, a project fitness check, or to review everything or the current changes before shipping.
 metadata:
   author: "Jeff Bailey (https://jeffbailey.us/resume/)"
-  version: "1.1.4"
+  version: "1.1.5"
 ---
 
 # Full Project Fitness Review
