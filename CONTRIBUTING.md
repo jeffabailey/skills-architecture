@@ -7,7 +7,7 @@ Thank you for your interest in contributing!
 - **Bug fixes** — correcting typos, broken links, or inaccurate scoring rubrics in any `SKILL.md`
 - **Checklist improvements** — adding or updating items in `references/checklist.md` files
 - **New skills** — proposing a new review domain or a general development skill
-- **Documentation updates** — improving README.md, SETUP.md, `.github/RUN.md`, or ADRs
+- **Documentation updates** — improving README.md, CONTRIBUTING.md, or the ADRs in `docs/adrs/`
 
 ## Workflow
 
@@ -33,20 +33,18 @@ skills/<skill-name>/
 ```
 
 - `SKILL.md` must include: YAML frontmatter with `name` and `description` (including trigger phrases) and a `## Workflow` section. Domain review skills must also include a `## Scoring Dimensions` section. Utility skills (`review-full`, `review-jit-test-gen`, `review-apply`) and general development skills (such as `generate-commit` or `version-skills`) may omit scoring dimensions.
-- The resolver's built-in defaults live in `scripts/fitness_config` and must match the weights listed in `README.md` and the table below. A repository may own its review policy in a tracked root `fitness-config.toml` (or a scoped override); that effective configuration overrides the built-in defaults. In the documentation, say which values are defaults and which this repository has chosen. `skills/review-full/SKILL.md` takes its weights from the resolver.
-- Trigger phrases must be domain-specific, so each one fires only its own skill (see [ADR 0001](docs/adrs/0001-skill-based-review-architecture.md)).
+- The resolver's built-in defaults live in `scripts/fitness_config` and must match the weights in `docs/index.md` and the table below. A repository may own its review policy in a tracked root `fitness-config.toml` (or a scoped override), which overrides the built-in defaults. In the documentation, say which values are defaults and which this repository has chosen. `skills/review-full/SKILL.md` takes its weights from the resolver.
+- Trigger phrases must be domain-specific, so each one fires only its own skill (see [ADR-000](docs/adrs/ADR-000-skill-based-review-architecture.md)).
 
 ### Naming
 
 - Skill directories: `skills/review-<domain>` for a review domain, `skills/<name>` for a general skill (all lowercase, hyphenated)
-- Slash commands: `/jbb-skills:<skill-name>`, the plugin's prefix
+- Slash commands: `/skills-architecture:<skill-name>`, the plugin's prefix
 - Report output files: `docs/<domain>-review.md`
 
 ### Scoring weights
 
-The table below lists the built-in defaults, used when a repository has no `fitness-config.toml`. This repository owns a different policy in its tracked root `fitness-config.toml`; review runs resolve that file and should report the effective weights in their provenance lines. Keep this table to the built-in defaults.
-
-The current built-in domain weights (used by `review-full`) are:
+The table below lists the built-in defaults, used when a repository has no `fitness-config.toml`. This repository owns a different policy in its tracked root `fitness-config.toml`; review runs resolve that file and report the effective weights in their provenance lines. Keep this table to the built-in defaults:
 
 | Domain | Weight |
 |--------|--------|
@@ -65,14 +63,13 @@ The current built-in domain weights (used by `review-full`) are:
 
 The skill list appears in several files in different formats. When you add, remove, or rename a skill, update **all** of these locations:
 
-1. **`README.md`** — Skills table and installation (install commands use `skills/*/` so new skills are picked up automatically; update the table)
+1. **`README.md`** — Skills table
 2. **`CONTRIBUTING.md`** — Scoring weights table (this file; review domains only)
 3. **`skills/review-full/SKILL.md`** — Domain launch list (review domains only; weights come from the resolver)
-4. **`SETUP.md`** — Skill reference list (install commands use `skills/*/` so new skills are picked up automatically)
-5. **`.github/fitness-review-prompt.md`** — Review domains section (review domains only)
-6. **`tests/trigger-tests.md`** — Trigger test cases for the skill
-7. **`tests/functional-tests.md`** — Functional test scenarios for the skill
-8. **`plugin.json`** and **`.claude-plugin/plugin.json`** — the description, when it names the kind of skill you add
+4. **`skill-sources.json`** — the skill's blog posts, when it has a `references/wisdom.md`
+5. **`tests/trigger-tests.md`** — Trigger test cases for the skill
+6. **`tests/functional-tests.md`** — Functional test scenarios for the skill
+7. **`plugin.json`**, **`.claude-plugin/plugin.json`**, and **`.claude-plugin/marketplace.json`** — the descriptions, when they name the kind of skill you add; `version-skills` bumps the plugin version
 
 `tests/skill-structure-tests.sh` builds its skill list from `skills/*/`, so it needs no edit.
 
