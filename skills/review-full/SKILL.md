@@ -3,7 +3,7 @@ name: review-full
 description: Runs the ten domain fitness reviews in parallel and combines them into one weighted report. Use when asked for a full, comprehensive, or pre-ship review, a project fitness check, or to review everything or the current changes before shipping.
 metadata:
   author: "Jeff Bailey (https://jeffbailey.us/resume/)"
-  version: "1.1.5"
+  version: "1.1.6"
 ---
 
 # Full Project Fitness Review
@@ -71,16 +71,16 @@ Detect within the scope, not the whole repository, so a diff review is not padde
 
 Use your host's subagent tool (`Agent` in Claude Code, `Task` in older hosts) to launch one agent per applicable domain. Put in each prompt the same scope (paths or changed-file list), the inventory output (it starts with `## Scope Inventory`), and the saved `show` output for that scope under a `## Resolved Config` heading. Say that both are final, so the agent runs neither script again:
 
-1. **Architecture** (`/jbb-skills:review-architecture`)
-2. **Security** (`/jbb-skills:review-security`)
-3. **Reliability** (`/jbb-skills:review-reliability`)
-4. **Testing** (`/jbb-skills:review-testing`)
-5. **Performance** (`/jbb-skills:review-performance`)
-6. **Algorithms** (`/jbb-skills:review-algorithms`)
-7. **Data** (`/jbb-skills:review-data`)
-8. **Accessibility** (`/jbb-skills:review-accessibility`)
-9. **Process** (`/jbb-skills:review-process`)
-10. **Maintainability** (`/jbb-skills:review-maintainability`)
+1. **Architecture** (`/skills-architecture:review-architecture`)
+2. **Security** (`/skills-architecture:review-security`)
+3. **Reliability** (`/skills-architecture:review-reliability`)
+4. **Testing** (`/skills-architecture:review-testing`)
+5. **Performance** (`/skills-architecture:review-performance`)
+6. **Algorithms** (`/skills-architecture:review-algorithms`)
+7. **Data** (`/skills-architecture:review-data`)
+8. **Accessibility** (`/skills-architecture:review-accessibility`)
+9. **Process** (`/skills-architecture:review-process`)
+10. **Maintainability** (`/skills-architecture:review-maintainability`)
 
 Each domain skill also writes its own report: `docs/<domain>-review.md` for a whole-repo review, or `docs/<domain>-review-<scope-slug>.md` for a scoped one. Ask each agent to return its report path, overall score (X.X), dimension scores, findings with severity and file:line, and whether it found any CRITICAL.
 
