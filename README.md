@@ -28,6 +28,9 @@ claude plugin install skills-architecture@skills-architecture
 | `review-process` | Development process and repo health |
 | `review-maintainability` | Complexity, understandability, code smells |
 | `review-full` | Runs all ten reviews and combines them into one weighted report |
+| `review-usability` | Learnability, efficiency, memorability, error prevention, satisfaction. Walks a **live URL**, not source code, so it is not part of `review-full` |
+| `review-jit-test-gen` | Generates tests for pending changes and proves each one catches a regression (no scores) |
+| `review-apply` | Applies a fitness report's action items from a GitHub issue or local file (no scores) |
 | `fitness-config-init` | Creates a project's `fitness-config.toml` for its purpose |
 
 ## fitness-config.toml

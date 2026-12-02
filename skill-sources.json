@@ -33,6 +33,9 @@
         }
       ]
     },
+    "review-apply": {
+      "posts": []
+    },
     "review-architecture": {
       "posts": [
         {
@@ -67,6 +70,14 @@
     },
     "review-full": {
       "posts": []
+    },
+    "review-jit-test-gen": {
+      "posts": [
+        {
+          "slug": "what-is-just-in-time-catching-test-generation",
+          "url": "/blog/2026/02/14/what-is-just-in-time-catching-test-generation"
+        }
+      ]
     },
     "review-maintainability": {
       "posts": [
@@ -149,6 +160,14 @@
         {
           "slug": "fundamentals-of-software-quality-assurance",
           "url": "/blog/2025/12/16/fundamentals-of-software-quality-assurance"
+        }
+      ]
+    },
+    "review-usability": {
+      "posts": [
+        {
+          "slug": "fundamentals-of-software-usability",
+          "url": "/blog/2026/01/01/fundamentals-of-software-usability"
         }
       ]
     }

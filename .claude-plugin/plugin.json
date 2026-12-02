@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "skills-architecture",
-  "version": "1.0.3",
-  "description": "Project fitness review skills (architecture, security, reliability, testing, performance, algorithms, data, accessibility, process, maintainability), the full weighted review, and the fitness-config setup skill.",
+  "version": "1.1.0",
+  "description": "Project fitness review skills (architecture, security, reliability, testing, performance, algorithms, data, accessibility, process, maintainability), the full weighted review, the live-site usability review, JIT test generation, the report apply skill, and the fitness-config setup skill.",
   "author": {
     "name": "Jeff Bailey",
     "url": "https://jeffbailey.us/resume/"

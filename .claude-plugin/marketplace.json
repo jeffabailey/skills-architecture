@@ -9,7 +9,7 @@
     {
       "name": "skills-architecture",
       "source": "./",
-      "description": "Architecture, security, reliability, testing, performance, algorithms, data, accessibility, process and maintainability reviews, the full weighted review, and fitness-config setup."
+      "description": "Architecture, security, reliability, testing, performance, algorithms, data, accessibility, process and maintainability reviews, the full weighted review, the live-site usability review, JIT test generation, report apply, and fitness-config setup."
     }
   ]
 }
