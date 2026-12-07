@@ -66,6 +66,9 @@ jobs:
           git add skills/*/references/wisdom.md
           git commit -m "sync: update wisdom content from blog posts"
           git push origin "$BRANCH"
+          # gh pr create fails if the label is missing; --force makes this idempotent.
+          gh label create automation --force \
+            --color "ededed" --description "Opened by an automated workflow"
           gh pr create \
             --title "Sync wisdom content from blog posts" \
             --body "$(cat <<'EOF'
