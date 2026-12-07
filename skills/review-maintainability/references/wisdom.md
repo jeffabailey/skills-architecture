@@ -1,7 +1,7 @@
 # Domain Knowledge Reference
 
 Auto-generated from blog posts. Do not edit manually.
-Last updated: 2026-10-05
+Last updated: 2026-12-07
 
 ---
 
@@ -44,8 +44,6 @@ This article outlines five dimensions that shape maintainability:
 **Primary audience:** Developers who modify existing codebases, tech leads setting quality standards, or anyone wondering why "it works" isn't enough.
 
 **Jump to:** [Section 1: Structural Complexity](#section-1-structural-complexity) • [Section 2: Understandability](#section-2-understandability) • [Section 3: Technical Debt Indicators](#section-3-technical-debt-indicators) • [Section 4: Coupling and Dependency Depth](#section-4-coupling-and-dependency-depth) • [Section 5: Code Smell Density](#section-5-code-smell-density) • [Common Mistakes](#section-6-common-maintainability-mistakes) • [Common Misconceptions](#section-7-common-misconceptions) • [When NOT to Prioritize Maintainability](#section-8-when-not-to-prioritize-maintainability) • [Future Trends](#future-trends) • [Limitations and Specialists](#limitations-and-when-to-involve-specialists) • [Glossary](#glossary)
-
-**Escape routes:** If you need a quick audit checklist, skim the TL;DR and the [maintainability review skill][maintainability-skill] in the [skills repository][skills-repo]. If you're deciding whether to invest in maintainability, read Section 1 and Section 4.
 
 ### TL;DR: Maintainability Fundamentals in One Pass
 
@@ -265,7 +263,7 @@ Smells indicate refactoring opportunities, which can reduce complexity, improve 
 
 ### Trade-offs for Code Smells
 
-Refactoring costs; focus on smells in frequently changed code. Stable, rarely touched modules may not warrant effort. Use the [maintainability review skill][maintainability-skill] review skill for scores and evidence before fixing.
+Refactoring costs; focus on smells in frequently changed code. Stable, rarely touched modules may not warrant effort.
 
 ### Quick Check: Code Smells
 
@@ -387,8 +385,6 @@ If you're new to maintainability thinking, start with a narrow workflow:
 4. **Map** coupling: what depends on this module, what does it depend on?
 5. **Address** the highest-impact issue first.
 
-Once this feels routine, expand to adjacent modules or run the [maintainability review skill][maintainability-skill] for a scored assessment.
-
 ### Next Steps
 
 **Immediate actions:**
@@ -401,7 +397,6 @@ Once this feels routine, expand to adjacent modules or run the [maintainability 
 
 * Read [Fundamentals of Naming][naming] for deeper naming guidance.
 * Read [Fundamentals of Software Design][software-design] for design principles that support maintainability.
-* Explore the [maintainability review skill][maintainability-skill] and its checklist.
 
 **Questions for reflection:**
 
@@ -476,7 +471,6 @@ Consider specialists when:
 When working with specialists:
 
 * Share your maintainability goals and constraints.
-* Provide the [maintainability review][maintainability-skill] output if you have it; evidence speeds diagnosis.
 * Plan incremental changes rather than big-bang rewrites.
 
 ## Glossary
@@ -492,13 +486,11 @@ When working with specialists:
 
 * [SonarQube, Complexity][sonarqube-complexity]: Explains cyclomatic and cognitive complexity metrics.
 * [CodeClimate / Qlty, Maintainability][codeclimate-maintainability]: Commercial maintainability scoring and trends (Qlty is the successor to Code Climate Quality).
-* [Maintainability review skill][maintainability-skill]: Open-source SKILL.md for fitness review; includes checklist and scoring dimensions.
 * [Skills repository][skills-repo]: Installable fitness review skills for Claude Code and Cursor.
 * [Glossary of computer science](https://en.wikipedia.org/wiki/Glossary_of_computer_science)
 
 ### Related Articles
 
-* [Fundamental Skills][fundamental-skills]: How fitness review skills encode fundamentals into repeatable audits.
 * [Fundamentals of Naming][naming]: Naming principles that support understandability.
 * [Fundamentals of Software Design][software-design]: Design principles that support maintainability.
 
@@ -510,8 +502,6 @@ Maintainability standards and tooling evolve. Verify current ISO revisions and t
 [iso-25010-detail]: https://iso25000.com/index.php/en/iso-25000-standards/iso-25010
 [sonarqube-complexity]: https://www.sonarsource.com/resources/cognitive-complexity/
 [codeclimate-maintainability]: https://docs.qlty.sh/cloud/maintainability/metrics
-[maintainability-skill]: https://github.com/jeffabailey/skills/tree/main/skills/review-maintainability
 [skills-repo]: https://github.com/jeffabailey/skills
-[fundamental-skills]: https://jeffbailey.us/blog/2026/02/21/fundamental-skills/
 [naming]: https://jeffbailey.us/blog/2025/12/31/fundamentals-of-naming/
 [software-design]: https://jeffbailey.us/blog/2025/11/05/fundamentals-of-software-design/
