@@ -3,7 +3,7 @@ name: review-maintainability
 description: Scores maintainability fitness (complexity, understandability, technical debt, coupling, code smells) from measured metrics. Use when asked how maintainable code is, about cyclomatic or cognitive complexity, understandability, or code smells.
 metadata:
   author: "Jeff Bailey (https://jeffbailey.us/resume/)"
-  version: "1.1.3"
+  version: "1.1.4"
 ---
 
 # Maintainability & Understandability Fitness Review
